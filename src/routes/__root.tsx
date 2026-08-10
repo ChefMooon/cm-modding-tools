@@ -1,6 +1,6 @@
 import { createRootRoute, Link, Outlet, useLocation } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-import { Lightbulb, Moon, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { ToolboxDropdown } from '@/components/ui/toolbox-dropdown'
@@ -92,9 +92,9 @@ function RootComponent() {
   }
 
   const getThemeIcon = () => {
-    if (theme === 'light') return <Moon size={14} />
-    if (theme === 'dark') return <Sun size={14} />
-    return <Lightbulb size={14} />
+    if (theme === 'light') return <Sun size={14} />
+    if (theme === 'dark') return <Moon size={14} />
+    return <Monitor size={14} />
   }
 
   const getThemeLabel = () => {
