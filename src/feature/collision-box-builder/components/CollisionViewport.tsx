@@ -152,10 +152,7 @@ export function CollisionViewport({
   }, [adjustedContextMenuPosition]);
 
   useLayoutEffect(() => {
-    if (!contextMenuPosition) {
-      setAdjustedContextMenuPosition(null);
-      return;
-    }
+    if (!contextMenuPosition) return;
 
     const menuWidth = contextMenuRef.current?.offsetWidth ?? 176;
     const menuHeight = contextMenuRef.current?.offsetHeight ?? 220;
@@ -203,6 +200,7 @@ export function CollisionViewport({
 
   const handleViewChange = (preset: ViewPreset) => {
     setContextMenuPosition(null);
+    setAdjustedContextMenuPosition(null);
     animateCameraToPreset(preset);
   };
 
