@@ -1,4 +1,4 @@
-import { Children, cloneElement, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type MouseEvent as ReactMouseEvent, type PropsWithChildren, type ReactElement } from 'react'
+import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type ComponentPropsWithoutRef, type MouseEvent as ReactMouseEvent, type PropsWithChildren } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../../lib/utils'
 
@@ -67,19 +67,21 @@ export function PopoverTrigger({ children, asChild = false, onClick, ...props }:
     setOpen(true)
   }
 
-  if (asChild && Children.count(children) === 1 && Children.only(children) && typeof Children.only(children) !== 'string') {
-    const child = Children.only(children) as ReactElement<any>
+  if (asChild && Children.count(children) === 1) {
+    const child = Children.only(children)
 
-    return cloneElement(child, {
-      ...props,
-      ref: (node: HTMLElement | null) => {
-        setTriggerElement(node)
-      },
-      onClick: (event: ReactMouseEvent<HTMLElement>) => {
-        child.props.onClick?.(event)
-        handleClick(event as ReactMouseEvent<HTMLButtonElement>)
-      },
-    })
+    if (isValidElement<ComponentPropsWithRef<'button'>>(child)) {
+      return cloneElement(child, {
+        ...props,
+        ref: (node: HTMLButtonElement | null) => {
+          setTriggerElement(node)
+        },
+        onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
+          child.props.onClick?.(event)
+          handleClick(event)
+        },
+      })
+    }
   }
 
   return (
@@ -110,7 +112,7 @@ export function PopoverContent({ children, className, side = 'bottom', align = '
 
     document.addEventListener('mousedown', handlePointerDown)
     return () => document.removeEventListener('mousedown', handlePointerDown)
-  }, [open, setOpen])
+  }, [open, setOpen, triggerElement])
 
   useLayoutEffect(() => {
     if (!open || !triggerElement || !contentRef.current) {
@@ -125,7 +127,7 @@ export function PopoverContent({ children, className, side = 'bottom', align = '
         return
       }
 
-      let top = 0
+      let top: number
       let left = 0
 
       if (side === 'top') {
