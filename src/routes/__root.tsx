@@ -112,7 +112,7 @@ function RootComponent() {
           <div className="hidden sm:flex sm:items-center sm:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
               <Link to="/" className="flex items-center gap-2 font-sans text-sm font-bold tracking-tight text-foreground transition-opacity hover:opacity-80 sm:text-base">
-                <span className="rounded bg-foreground px-2 py-0.5 font-mono text-xs text-background">CM</span>
+                <img src="/favicon.svg" alt="CM" className="h-8 w-8 shrink-0 rounded-lg dark:invert" />
                 Modding Tools
               </Link>
 

@@ -214,6 +214,7 @@ export function CollisionViewport({
 
   const handleViewChange = (preset: ViewPreset) => {
     setContextMenuPosition(null);
+    setAdjustedContextMenuPosition(null);
     animateCameraToPreset(preset);
   };
 
