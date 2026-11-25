@@ -1,0 +1,7 @@
+# Keep repository text files consistently stored and checked out with LF endings.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
