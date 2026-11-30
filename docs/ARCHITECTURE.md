@@ -1,0 +1,68 @@
+# CM Modding Tools Architecture
+
+This document describes the current implementation. Product direction and constraints are in [VISION.md](../VISION.md).
+
+## 1. Shape
+
+CM Modding Tools is a static, browser-based React and TypeScript single-page application for Minecraft Java Edition modding. The current tool is the Collision Box Builder. The repository contains no application server or project-sync service; project editing, file processing, and Java output generation run in the browser.
+
+`src/main.tsx` mounts the app and TanStack Router. File-based routes provide the home, about, and collision builder pages. The root route supplies the shared navigation, layout, and theme.
+
+## 2. Components
+
+| Path | Owns | Must not |
+|---|---|---|
+| `src/main.tsx`, `src/routes/__root.tsx` | App startup, router, shared shell, and theme | Own feature-specific project data |
+| `src/routes/` | Page composition and route-level interactions | Manually edit the generated `src/routeTree.gen.ts` |
+| `src/feature/collision-box-builder/` | Builder UI, state operations, model and backup import, viewport, and Java output | Require an account to use the tool |
+| `src/components/ui/` | Shared interface primitives | Own collision-builder-specific state |
+| `src/lib/`, `src/hooks/`, `src/index.css` | Shared utilities, hooks, and styles | Depend on a particular route's state |
+| `public/` | Static assets and hosting files, including the SPA redirect | Replace the SPA fallback without an equivalent host configuration |
+
+These are intended ownership boundaries; the route currently also coordinates builder-specific transient UI state.
+
+## 3. Key flows
+
+1. **Start and navigate:** Vite's TanStack Router plugin generates the route tree from `src/routes/`. The root route wraps the selected page in the shared shell.
+2. **Edit:** The builder route composes the viewport, project controls, shape panels, import dialog, and output. `useCollisionBuilderState` manages projects, shape operations, selection, and per-project undo/redo snapshots. The route holds transient controls, keyboard handling, and drag-and-drop state.
+3. **Visualize:** `CollisionViewport` renders shapes with Three.js through React Three Fiber and Drei. The viewport gizmo includes a 2D canvas overlay. Viewport interactions call back into the builder's state operations.
+4. **Import:** `JSONImport` reads supported model JSON and builder backups, converts input into project and shape data, and offers import targets and conflict choices. `importFileUtils.ts` collects selected files and traverses dropped directories. The state hook applies the resulting changes and limits.
+5. **Output and backup:** `JavaCodeGenerator` derives copyable Java VoxelShape code from shapes. The persistence helpers serialize a backup to a downloaded JSON file; clipboard and downloads use browser APIs.
+
+## 4. Data and storage
+
+`types/types.ts` defines collision shapes, projects, the stored state, and limits. A project contains shapes; each shape includes bounds, visibility, marker color, pivot, and rotation. The current limits are 50 projects and 50 shapes per project; coordinate bounds are -16 to 32.
+
+The builder stores normalized state in localStorage under `cm-modding-tools:collision-builder-state`, currently version `1.1.0`. On startup, the hook uses a valid `project` query parameter when supplied, otherwise it selects the most recently modified project. Undo and redo snapshots are held in memory rather than persisted. The root route separately stores the theme under `theme`.
+
+`lib/persistence.ts` creates defaults, normalizes stored or backup data, and provides import checks and backup serialization. Reads fall back to a default state if storage or parsing fails; write failures are caught without a success guarantee. Browser storage can be cleared or unavailable, so exported backups are the portable copy. Changes to the schema or import/export format need to consider existing saved data and backups.
+
+## 5. Boundaries and invariants
+
+- **[Useful with no setup](../VISION.md#useful-with-no-setup):** the current builder operates without an account; its saved data is browser-local and users can export a backup.
+- **[Tools do one job and hand off](../VISION.md#tools-do-one-job-and-hand-off):** the builder is organized as a feature with its own route and produces Java shape code for use in a mod.
+- **[Fast to use mid-workflow](../VISION.md#fast-to-use-mid-workflow):** compact layout, stable control sizes, responsive behavior, and keyboard interaction guide UI changes; see [DESIGN.md](DESIGN.md).
+- **[Measured only anonymously](../VISION.md#measured-only-anonymously):** any future analytics must not identify people or read project contents.
+- **[Scope](../VISION.md#scope):** tools target Minecraft Java Edition; the collision builder is not a general model editor or mod build system.
+
+## 6. External dependencies
+
+React and TanStack Router provide the UI and routing. Three.js, React Three Fiber, and Drei support the 3D viewport. Tailwind CSS, Radix-based primitives, Lucide icons, and shared CSS support the interface. Vite, TypeScript, and ESLint provide development, build, and static checks. Dependency versions and scripts are defined in [package.json](../package.json).
+
+The application uses browser localStorage, file, clipboard, canvas, and WebGL APIs. No application API calls are present in the current source; that observation does not establish offline support.
+
+## 7. Build, run and deploy
+
+Install dependencies with `npm install`; use `npm run dev` for development. `npm run build` runs `tsc -b` followed by `vite build`, `npm run lint` runs ESLint, and `npm run preview` serves the production build locally. There is currently no test script.
+
+Deploy the Vite build as a static SPA. [public/_redirects](../public/_redirects) supplies an `index.html` fallback for hosts that support that format; other hosts need an equivalent route fallback.
+
+## 8. Decisions
+
+No architecture decision records are currently present. Record consequential decisions in `docs/decisions/` as they are made.
+
+## 9. Known gaps
+
+- There is no automated test script in `package.json`; build and lint do not verify browser interactions, WebGL behavior, or data round trips.
+- Storage writes can fail silently, and browser-local data is not synchronized by the current implementation.
+- `index.html` contains placeholder canonical and Open Graph URLs that need real deployment values.

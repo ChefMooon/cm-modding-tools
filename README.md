@@ -44,6 +44,8 @@ npm run lint
 
 ## Project structure
 
+See [Architecture](docs/ARCHITECTURE.md) for the current components, data flows, and boundaries.
+
 - public/ — static assets and deployment files such as _redirects, robots.txt, and sitemap.xml
 - src/routes/ — file-based routes for the app
 - src/feature/collision-box-builder/ — the main tool implementation and supporting UI
