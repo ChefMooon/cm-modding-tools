@@ -1,10 +1,13 @@
 # CM Modding Tools
 
-CM Modding Tools is a lightweight collection of browser-based utilities for Minecraft Java Edition mod development. The current release focuses on helping creators build and review collision box shapes faster.
+CM Modding Tools is a lightweight collection of browser-based utilities for Minecraft Java Edition mod development. The current tool helps creators build and review collision box shapes.
+
+> **AI disclosure:** This software was built with AI assistance under human design and review. Found a problem? Please report it.
 
 ## What’s included
 
-- Collision Box Builder for visually constructing and exporting collision box definitions
+- Collision Box Builder for visually constructing shapes and generating Java VoxelShape code
+- Browser-local projects with JSON backup import and export
 - A simple, fast single-page experience for use during modding workflows
 - Routing and layout built with React, TypeScript, Vite, and TanStack Router
 
@@ -41,6 +44,10 @@ Run lint checks:
 ```bash
 npm run lint
 ```
+
+## Contributing
+
+Follow [AGENTS.md](AGENTS.md) for project conventions, and consult the [architecture](docs/ARCHITECTURE.md) and [design guide](docs/DESIGN.md) when making changes. Run the build and lint checks above before submitting changes.
 
 ## Project structure
 
