@@ -7,6 +7,7 @@ Read [STRATEGY.md](STRATEGY.md) after the vision to understand current prioritie
   - `npm run dev` for local development
   - `npm run build` for a production build
   - `npm run lint` for static checks
+  - `npm run capture:readme-screenshots` regenerates the README images; run it after a visible UI change.
 - Prefer TypeScript and keep props, state, and component boundaries explicit.
 - Route work belongs under [src/routes](src/routes). New route files are picked up by TanStack Router automatically.
 - Do not edit [src/routeTree.gen.ts](src/routeTree.gen.ts) manually; it is generated from the route tree.

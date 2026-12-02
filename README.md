@@ -4,6 +4,8 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
 
 > **AI disclosure:** This software was built with AI assistance under human design and review. Found a problem? Please report it.
 
+![CM Modding Tools collision box builder](docs/images/builder-light.png)
+
 ## What’s included
 
 - Collision Box Builder for visually constructing shapes and generating Java VoxelShape code
