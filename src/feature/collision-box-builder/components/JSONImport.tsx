@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
-import { ChevronDown, ChevronUp, FileJson2, Upload, XCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileJson2, Upload, XCircle, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { CollisionShape } from '../types/types';
 import { clampCollisionCoordinate, createShape, parseBackupPayload } from '../lib/persistence';
 import { collectFilesFromItems, collectFilesFromSelection } from '../lib/importFileUtils';
@@ -169,6 +171,8 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
   const [skippedCount, setSkippedCount] = useState(0);
   const [showWarnings, setShowWarnings] = useState(true);
   const processedImportSignatureRef = useRef<string | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const dialogContentRef = useRef<HTMLDivElement>(null);
 
   const parseModel = async (file: File) => {
     const content = await file.text();
@@ -495,24 +499,27 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 py-6">
-      <div className="flex h-full max-h-[760px] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-2xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        ref={dialogContentRef}
+        className="flex max-h-[calc(100dvh-1.5rem)] max-w-2xl flex-col overflow-hidden p-0"
+        onInteractOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef.current = importFiles?.length ? null : document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          dialogContentRef.current?.focus({ preventScroll: true });
+        }}
+        onCloseAutoFocus={(event) => { event.preventDefault(); const target = returnFocusRef.current; returnFocusRef.current = null; if (target?.isConnected && target !== document.body) target.focus({ preventScroll: true }); else document.querySelector<HTMLElement>('[data-dialog-focus-fallback]')?.focus({ preventScroll: true }); }}
+      >
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold">Import Model JSON</h2>
-            <p className="text-xs text-muted-foreground">Parse Blockbench-style element data into collision boxes.</p>
+            <DialogTitle className="text-sm font-semibold">Import Model JSON</DialogTitle>
+            <DialogDescription id="collision-import-description" className="text-xs text-muted-foreground">Parse Blockbench-style element data into collision boxes.</DialogDescription>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-            aria-label="Close import modal"
-          >
-            ✕
-          </button>
+          <TooltipProvider><Tooltip><TooltipTrigger asChild><button type="button" onClick={onClose} className="rounded p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Close import dialog"><X size={16} /></button></TooltipTrigger><TooltipContent onEscapeKeyDown={() => onClose()}>Close import</TooltipContent></Tooltip></TooltipProvider>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
           <div
             onDragOver={(event) => {
               event.preventDefault();
@@ -727,7 +734,7 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-border bg-background px-4 py-3">
           <button
             type="button"
             onClick={onClose}
@@ -744,7 +751,7 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
             Import
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

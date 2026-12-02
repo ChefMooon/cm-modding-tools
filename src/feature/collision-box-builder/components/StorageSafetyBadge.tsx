@@ -12,7 +12,7 @@ export function StorageSafetyBadge({ onExportBackup, onClearStorage }: StorageSa
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 transition hover:bg-amber-500/20 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 transition hover:bg-amber-500/20 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:text-amber-400 dark:hover:text-amber-300"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
           Local Storage Only

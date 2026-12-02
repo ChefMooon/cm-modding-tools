@@ -23,6 +23,14 @@ const directionLabels: Record<PreviewDirection, string> = {
 export function ViewportToolbar({ activeDirection, isOpen, onDirectionChange, onToggle }: ViewportToolbarProps) {
   const directions: PreviewDirection[] = ['NORTH', 'SOUTH', 'EAST', 'WEST']
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
+  const effectivePopoverOpen = isOpen && isPopoverOpen
+
+  const handleToggle = () => {
+    if (isOpen) {
+      setIsPopoverOpen(false)
+    }
+    onToggle()
+  }
 
   return (
     <div
@@ -42,29 +50,35 @@ export function ViewportToolbar({ activeDirection, isOpen, onDirectionChange, on
           variant="ghost"
           size="icon"
           className="h-9 w-9 rounded-lg border border-border/40 text-muted-foreground hover:text-foreground"
-          onClick={onToggle}
+          onClick={handleToggle}
           aria-label={isOpen ? 'Collapse toolbar' : 'Expand toolbar'}
+          aria-expanded={isOpen}
+          aria-controls="viewport-toolbar-controls"
         >
           {isOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </Button>
 
         <div
+          id="viewport-toolbar-controls"
+          aria-hidden={!isOpen}
+          inert={!isOpen}
           className={cn(
-            'relative z-20 flex flex-col gap-1.5 overflow-visible transition-all duration-300',
-            isOpen ? 'max-h-56 opacity-100' : 'max-h-0 opacity-0 pointer-events-none',
+            'relative z-20 flex flex-col gap-1.5 transition-all duration-300',
+            isOpen ? 'max-h-56 overflow-visible opacity-100 visible' : 'max-h-0 overflow-hidden opacity-0 invisible pointer-events-none',
           )}
         >
-          <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+          <Popover
+            open={effectivePopoverOpen}
+            onOpenChange={(open) => setIsPopoverOpen(isOpen ? open : false)}
+          >
             <PopoverTrigger
               type="button"
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-lg border border-border/50 transition-colors',
+                'flex h-9 w-9 items-center justify-center rounded-lg border border-border/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 activeDirection !== 'NORTH' ? 'bg-accent text-accent-foreground shadow-sm' : 'bg-background/90 text-foreground hover:bg-accent/80',
               )}
-              onClick={(event) => {
-                event.stopPropagation()
-                setIsPopoverOpen((value) => !value)
-              }}
+              aria-label="Choose preview direction"
+              onClick={(event) => event.stopPropagation()}
             >
               <Compass className="h-4 w-4" />
             </PopoverTrigger>

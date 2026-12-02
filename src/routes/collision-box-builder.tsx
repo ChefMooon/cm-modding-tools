@@ -214,6 +214,10 @@ function RouteComponent() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (showImportModal || showProjectManagementModal || confirmationState !== null) {
+        return
+      }
+
       const target = event.target as HTMLElement | null
       const isTypingTarget = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target?.isContentEditable ?? false)
       const isModifierPressed = event.ctrlKey || event.metaKey
@@ -325,10 +329,12 @@ function RouteComponent() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeProject, addNewShape, copiedShape, duplicateSelectedShape, handleRedo, handleUndo, isDraggingActive, moveAxis, moveShapeByDelta, nudgeSelectedShape, pasteCopiedShape, removeShape, resetSelectedShape, selectedShape, selectedShapeId, setCopiedShape, setSelectedShapeId, shapes, toggleVisibility])
+  }, [activeProject, addNewShape, confirmationState, copiedShape, duplicateSelectedShape, handleRedo, handleUndo, isDraggingActive, moveAxis, moveShapeByDelta, nudgeSelectedShape, pasteCopiedShape, removeShape, resetSelectedShape, selectedShape, selectedShapeId, setCopiedShape, setSelectedShapeId, shapes, showImportModal, showProjectManagementModal, toggleVisibility])
 
   return (
     <div
+      tabIndex={-1}
+      data-dialog-focus-fallback
       className="relative mx-auto min-h-screen w-full max-w-screen-2xl text-foreground app-shell"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
