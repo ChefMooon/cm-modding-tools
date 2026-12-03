@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { Quaternion } from 'three'
 import { FileJson2, Redo2, Undo2 } from 'lucide-react'
 import { ConfirmationDialog } from '../components/ui/confirmation-dialog'
 import { CollisionViewport } from '../feature/collision-box-builder/components/CollisionViewport'
@@ -12,11 +13,13 @@ import { ShapePropertiesPanel } from '../feature/collision-box-builder/component
 import { ShapesListSidebar } from '../feature/collision-box-builder/components/ShapesListSidebar'
 import { StorageSafetyBadge } from '../feature/collision-box-builder/components/StorageSafetyBadge'
 import { useCollisionBuilderState } from '../feature/collision-box-builder/hook/useCollisionBuilderState'
+import { useLocalStorage } from '../hooks/useLocalStorage'
 import type { PreviewDirection } from '../feature/collision-box-builder/components/ViewportToolbar'
 import { collectFilesFromItems } from '../feature/collision-box-builder/lib/importFileUtils'
 import { getEffectiveStepValue } from '../feature/collision-box-builder/lib/stepUtils'
-import type { MoveAxis } from '../feature/collision-box-builder/types/types'
-import { MAX_PROJECTS, MAX_SHAPES_PER_PROJECT } from '../feature/collision-box-builder/types/types'
+import type { DragAxisLock } from '../feature/collision-box-builder/lib/viewportInteraction'
+import { getArrowAxisDelta, mapPreviewAxisDelta, type ArrowMoveKey } from '../feature/collision-box-builder/lib/arrowDirection'
+import { COORDINATE_MAX, COORDINATE_MIN, MAX_PROJECTS, MAX_SHAPES_PER_PROJECT } from '../feature/collision-box-builder/types/types'
 
 type ConfirmationVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
 
@@ -37,7 +40,9 @@ function RouteComponent() {
   const [showProjectManagementModal, setShowProjectManagementModal] = useState(false)
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false)
   const [showPivotPoint, setShowPivotPoint] = useState(false)
-  const [moveAxis, setMoveAxis] = useState<MoveAxis>('X')
+  const [moveAxis, setMoveAxis] = useState<DragAxisLock>('Free')
+  const [storedResizeHandles, setShowResizeHandles] = useLocalStorage('cm-modding-tools:collision-builder-resize-handles', false)
+  const showResizeHandles = storedResizeHandles === true
   const [globalStepSize, setGlobalStepSize] = useState<number>(1)
   const [activePreviewDirection, setActivePreviewDirection] = useState<PreviewDirection>('NORTH')
   const [isViewportToolbarOpen, setIsViewportToolbarOpen] = useState(false)
@@ -45,6 +50,8 @@ function RouteComponent() {
   const [isDraggingActive, setIsDraggingActive] = useState(false)
   const [queuedImportFiles, setQueuedImportFiles] = useState<File[]>([])
   const dragCounterRef = useRef(0)
+  const cameraQuaternionRef = useRef(new Quaternion())
+  const [movementAnnouncement, setMovementAnnouncement] = useState('')
 
   const {
     activeProject,
@@ -69,6 +76,10 @@ function RouteComponent() {
     updateShapeAttribute,
     updateShapeSize,
     moveShapeByDelta,
+    beginShapeInteraction,
+    previewShapeBounds,
+    commitShapeInteraction,
+    cancelShapeInteraction,
     handleUndo,
     handleRedo,
     clearCurrentProjectShapes,
@@ -97,15 +108,6 @@ function RouteComponent() {
       window.removeEventListener('drop', resetDragState)
     }
   }, [])
-
-  const getEffectiveStep = (event?: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
-    return getEffectiveStepValue(globalStepSize, event)
-  }
-
-  const nudgeSelectedShape = (axis: MoveAxis, direction: -1 | 1, event?: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
-    if (!selectedShape) return
-    moveShapeByDelta(selectedShape.id, axis, direction * getEffectiveStep(event))
-  }
 
   const requestClearCurrentProjectShapes = () => {
     if (!activeProject || shapes.length === 0) {
@@ -320,16 +322,27 @@ function RouteComponent() {
 
       if (!selectedShape) return
 
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+      if (isDraggingActive) return
+
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.key)) {
         event.preventDefault()
-        const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
-        nudgeSelectedShape(moveAxis, direction as -1 | 1, event)
+        const previewDelta = getArrowAxisDelta(event.key as ArrowMoveKey, cameraQuaternionRef.current)
+        const { axis, sign } = mapPreviewAxisDelta(previewDelta.axis, previewDelta.sign, activePreviewDirection)
+        const requestedDelta = sign * getEffectiveStepValue(globalStepSize, event)
+        const minDelta = COORDINATE_MIN - selectedShape[`min${axis}`]
+        const maxDelta = COORDINATE_MAX - selectedShape[`max${axis}`]
+        const delta = Number(Math.max(minDelta, Math.min(maxDelta, requestedDelta)).toFixed(2))
+        if (delta !== 0) {
+          moveShapeByDelta(selectedShape.id, axis, delta)
+          const nextMin = Number((selectedShape[`min${axis}`] + delta).toFixed(2))
+          setMovementAnnouncement(`Moved ${axis} to ${nextMin}`)
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeProject, addNewShape, confirmationState, copiedShape, duplicateSelectedShape, handleRedo, handleUndo, isDraggingActive, moveAxis, moveShapeByDelta, nudgeSelectedShape, pasteCopiedShape, removeShape, resetSelectedShape, selectedShape, selectedShapeId, setCopiedShape, setSelectedShapeId, shapes, showImportModal, showProjectManagementModal, toggleVisibility])
+  }, [activePreviewDirection, activeProject, addNewShape, confirmationState, copiedShape, duplicateSelectedShape, globalStepSize, handleRedo, handleUndo, isDraggingActive, moveShapeByDelta, pasteCopiedShape, removeShape, resetSelectedShape, selectedShape, selectedShapeId, setCopiedShape, setSelectedShapeId, shapes, showImportModal, showProjectManagementModal, toggleVisibility])
 
   return (
     <div
@@ -342,6 +355,7 @@ function RouteComponent() {
       onDrop={handleDrop}
     >
       {isDraggingActive ? <DragDropImportOverlay /> : null}
+      <div role="status" aria-live="polite" className="sr-only">{movementAnnouncement}</div>
 
       <div className="space-y-4">
         <div className="space-y-2 border-b border-border pb-3">
@@ -388,7 +402,8 @@ function RouteComponent() {
                   <div className="flex items-center justify-between gap-2"><span>Toggle visibility</span><span className="font-mono text-foreground">V</span></div>
                   <div className="flex items-center justify-between gap-2"><span>Reset selected shape</span><span className="font-mono text-foreground">R</span></div>
                   <div className="flex items-center justify-between gap-2"><span>Copy / Paste shape</span><span className="font-mono text-foreground">Ctrl/Cmd + C / V</span></div>
-                  <div className="flex items-center justify-between gap-2"><span>Move selected shape</span><span className="font-mono text-foreground">Arrow keys</span></div>
+                  <div className="flex items-center justify-between gap-2"><span>Move selected shape</span><span className="font-mono text-foreground">Drag / Arrows (X/Z) / PageUp (+Y) / PageDown (-Y)</span></div>
+                  <div className="flex items-center justify-between gap-2"><span>Cancel drag</span><span className="font-mono text-foreground">Esc</span></div>
                 </div>
               </div>
             </div>
@@ -455,15 +470,21 @@ function RouteComponent() {
                 selectedBoxId={selectedShape?.id ?? ''}
                 moveAxis={moveAxis}
                 moveStep={globalStepSize}
+                showResizeHandles={showResizeHandles}
                 showPivotPoint={showPivotPoint}
                 activePreviewDirection={activePreviewDirection}
                 isViewportToolbarOpen={isViewportToolbarOpen}
                 onSelectBox={setSelectedShapeId}
                 onMoveAxisChange={setMoveAxis}
                 onMoveStepChange={setGlobalStepSize}
-                onMoveBox={moveShapeByDelta}
+                onResizeHandlesChange={setShowResizeHandles}
+                onBeginShapeInteraction={beginShapeInteraction}
+                onPreviewShapeBounds={previewShapeBounds}
+                onCommitShapeInteraction={commitShapeInteraction}
+                onCancelShapeInteraction={cancelShapeInteraction}
                 onPreviewDirectionChange={setActivePreviewDirection}
                 onViewportToolbarToggle={() => setIsViewportToolbarOpen((value) => !value)}
+                cameraQuaternionRef={cameraQuaternionRef}
               />
             </div>
 
