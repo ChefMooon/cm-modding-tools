@@ -120,7 +120,7 @@ try {
     if (await page.getByRole('dialog').count()) throw new Error('Unexpected dialog');
     if (await page.getByText(/Import aborted|Something went wrong|Structural warning/).count()) throw new Error('Visible error or warning');
     if (errors.length) throw new Error(`Page errors: ${errors.join('; ')}`);
-    images.push({ name: `builder-${theme}.png`, buffer: await page.screenshot({ fullPage: false, animations: 'disabled' }) });
+    images.push({ name: `builder-${theme}.png`, text: await page.locator('main').innerText(), buffer: await page.screenshot({ fullPage: false, animations: 'disabled' }) });
     await context.close();
   }
 } finally {
@@ -129,6 +129,9 @@ try {
 if (images.length !== 2 || images[0].buffer.readUInt32BE(16) !== images[1].buffer.readUInt32BE(16) ||
     images[0].buffer.readUInt32BE(20) !== images[1].buffer.readUInt32BE(20)) {
   throw new Error('Screenshot pair dimensions differ');
+}
+if (images[0].text !== images[1].text) {
+  throw new Error('Screenshot pair main text differs');
 }
 await mkdir(path.join(root, 'docs/images'), { recursive: true });
 for (const { name, buffer } of images) {
