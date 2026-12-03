@@ -4,7 +4,11 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
 
 > **AI disclosure:** This software was built with AI assistance under human design and review. Found a problem? Please report it.
 
-![CM Modding Tools collision box builder](docs/images/builder-light.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/builder-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="./docs/images/builder-light.png">
+  <img src="./docs/images/builder-light.png" alt="CM Modding Tools collision box builder">
+</picture>
 
 ## What’s included
 

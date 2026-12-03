@@ -53,8 +53,9 @@ try {
   const origin = `http://127.0.0.1:${address.port}`;
   console.log(`Capture server: ${origin} (node PID ${process.pid})`);
   browser = await chromium.launch({ channel: 'msedge', headless: true });
+  for (const theme of ['light', 'dark']) {
   const context = await browser.newContext({
-    viewport, colorScheme: 'light', reducedMotion: 'reduce',
+    viewport, deviceScaleFactor: 1, colorScheme: theme, reducedMotion: 'reduce',
     locale: 'en-US', timezoneId: 'UTC', serviceWorkers: 'block',
   });
   await context.route('**/*', (route) => {
@@ -66,10 +67,10 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.clock.setFixedTime(time);
-  await page.addInitScript((sample) => {
-    localStorage.setItem('theme', 'light');
+  await page.addInitScript(({ sample, theme }) => {
+    localStorage.setItem('theme', theme);
     localStorage.setItem('cm-modding-tools:collision-builder-state', JSON.stringify(sample));
-  }, state);
+  }, { sample: state, theme });
   await page.goto(`${origin}/collision-box-builder?project=${SAMPLE_PROJECT.id}`, {
     waitUntil: 'domcontentloaded', timeout: 90_000,
   });
@@ -110,8 +111,6 @@ try {
   if (corner.after.some((element) => /TanStackRouterDevtools|tsqd/.test(element.class ?? ''))) {
     throw new Error('Devtools still visible at the capture corner');
   }
-  for (const theme of ['light', 'dark']) {
-    if (theme === 'dark') await page.getByRole('button', { name: 'Toggle color theme' }).click();
     await page.waitForFunction((expected) =>
       localStorage.getItem('theme') === expected &&
       document.documentElement.classList.contains('dark') === (expected === 'dark') &&
@@ -122,9 +121,14 @@ try {
     if (await page.getByText(/Import aborted|Something went wrong|Structural warning/).count()) throw new Error('Visible error or warning');
     if (errors.length) throw new Error(`Page errors: ${errors.join('; ')}`);
     images.push({ name: `builder-${theme}.png`, buffer: await page.screenshot({ fullPage: false, animations: 'disabled' }) });
+    await context.close();
   }
 } finally {
   try { await browser?.close(); } finally { await server.close(); }
+}
+if (images.length !== 2 || images[0].buffer.readUInt32BE(16) !== images[1].buffer.readUInt32BE(16) ||
+    images[0].buffer.readUInt32BE(20) !== images[1].buffer.readUInt32BE(20)) {
+  throw new Error('Screenshot pair dimensions differ');
 }
 await mkdir(path.join(root, 'docs/images'), { recursive: true });
 for (const { name, buffer } of images) {
