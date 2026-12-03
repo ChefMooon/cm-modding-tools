@@ -15,7 +15,7 @@ Develop an improved visual direction for the application.
 ### Improve direct shape editing
 
 Serves: "Fast to use mid-workflow".
-Why now: The project hub identifies viewport movement and resizing as v0.1.1 work, and the backlog lists direct shape editing.
+Why now: Viewport movement and resizing are identified as v0.1.1 work, including direct shape editing.
 Done when: Users can move and resize shapes in the viewport, with the reported fast-drag and arrow-movement issues resolved or explicitly scoped.
 
 ### Improve the visual design
@@ -39,7 +39,3 @@ Revisit additional tools and directional generation when their scope and priorit
 The current application is a static browser-based React and TypeScript single-page app.
 The Collision Box Builder is the current tool, with local project storage and JSON backup export.
 The repository provides build and lint commands but no automated test script.
-
-## Backlog
-
-The project backlog is maintained separately.
