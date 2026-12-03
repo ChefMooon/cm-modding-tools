@@ -10,7 +10,7 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
   <img src="./docs/images/builder-light.png" alt="CM Modding Tools collision box builder">
 </picture>
 
-## What’s included
+## Features
 
 - Collision Box Builder for visually constructing shapes and generating Java VoxelShape code
 - Browser-local projects with JSON backup import and export
@@ -27,29 +27,14 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
 
 ## Development
 
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the local dev server:
-
-```bash
-npm run dev
-```
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-Run lint checks:
-
-```bash
-npm run lint
-```
+| Command | Purpose |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Start the local dev server |
+| `npm run build` | Create a production build |
+| `npm run lint` | Run lint checks |
+| `npm run preview` | Preview the production build |
+| `npm run capture:readme-screenshots` | Regenerate README screenshots |
 
 ## Contributing
 
