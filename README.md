@@ -25,6 +25,15 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
 - Tailwind CSS v4
 - shadcn/ui-style primitives
 
+## Getting started
+
+**To run locally:**
+
+```bash
+npm install
+npm run dev
+```
+
 ## Development
 
 | Command | Purpose |
@@ -35,6 +44,8 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
 | `npm run lint` | Run lint checks |
 | `npm run preview` | Preview the production build |
 | `npm run capture:readme-screenshots` | Regenerate README screenshots |
+
+Full npm script list: [package.json](package.json).
 
 ## Contributing
 
