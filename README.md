@@ -53,4 +53,3 @@ See [Architecture](docs/ARCHITECTURE.md) for the current components, data flows,
 
 The site is designed as a static single-page app. The existing redirect fallback in public/_redirects is intended for hosts that need SPA routing support such as Cloudflare Pages.
 
----
