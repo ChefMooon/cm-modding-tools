@@ -3,14 +3,16 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { ChevronLeft, ChevronRight, Compass, RotateCcw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Compass, RotateCcw, Scaling } from 'lucide-react'
 
 export type PreviewDirection = 'NORTH' | 'SOUTH' | 'EAST' | 'WEST'
 
 interface ViewportToolbarProps {
   activeDirection: PreviewDirection
+  showResizeHandles: boolean
   isOpen: boolean
   onDirectionChange: (dir: PreviewDirection) => void
+  onResizeHandlesChange: (show: boolean) => void
   onToggle: () => void
 }
 
@@ -21,7 +23,7 @@ const directionLabels: Record<PreviewDirection, string> = {
   WEST: 'West',
 }
 
-export function ViewportToolbar({ activeDirection, isOpen, onDirectionChange, onToggle }: ViewportToolbarProps) {
+export function ViewportToolbar({ activeDirection, showResizeHandles, isOpen, onDirectionChange, onResizeHandlesChange, onToggle }: ViewportToolbarProps) {
   const directions: PreviewDirection[] = ['NORTH', 'SOUTH', 'EAST', 'WEST']
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const effectivePopoverOpen = isOpen && isPopoverOpen
@@ -132,6 +134,27 @@ export function ViewportToolbar({ activeDirection, isOpen, onDirectionChange, on
               ) : null}
             </PopoverContent>
           </Popover>
+          <Tooltip disableHoverableContent>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  'h-9 w-9 rounded-lg border border-border/50',
+                  showResizeHandles
+                    ? 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background dark:hover:bg-foreground/90'
+                    : 'bg-background/90 text-foreground hover:bg-accent/80',
+                )}
+                aria-label="Resize handles"
+                aria-pressed={showResizeHandles}
+                onClick={() => onResizeHandlesChange(!showResizeHandles)}
+              >
+                <Scaling className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="pointer-events-none">Resize handles: {showResizeHandles ? 'On' : 'Off'}</TooltipContent>
+          </Tooltip>
         </div>
       </div>
     </div>

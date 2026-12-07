@@ -550,20 +550,31 @@ export function CollisionViewport({
 
       <ViewportToolbar
         activeDirection={activePreviewDirection}
+        showResizeHandles={showResizeHandles}
         isOpen={isViewportToolbarOpen}
         onDirectionChange={onPreviewDirectionChange}
+        onResizeHandlesChange={onResizeHandlesChange}
         onToggle={onViewportToolbarToggle}
       />
 
-      {activePreviewDirection !== 'NORTH' ? (
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs font-mono shadow-sm backdrop-blur-md select-none">
-          <span className="text-amber-500">Facing: {previewDirectionLabel} ({previewDirectionMatrix})</span>
+      <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex max-w-[calc(100%-6rem)] flex-col items-start gap-1.5">
+        <div
+          role="status"
+          aria-live="polite"
+          className={resizeReadout
+            ? 'max-w-full min-w-[14ch] truncate rounded border border-border bg-background/90 px-2 py-1 text-left font-mono text-[10px] text-muted-foreground'
+            : 'sr-only'}
+        >
+          {resizeReadout}
         </div>
-      ) : null}
+        {activePreviewDirection !== 'NORTH' ? (
+          <div className="rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs font-mono shadow-sm backdrop-blur-md select-none">
+            <span className="text-amber-500">Facing: {previewDirectionLabel} ({previewDirectionMatrix})</span>
+          </div>
+        ) : null}
+      </div>
 
       <ViewportGizmoOverlay onViewChange={handleViewChange} onContextMenuRequest={(x, y) => setContextMenuPosition({ x, y })} />
-
-      <div role="status" aria-live="polite" className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 min-w-[14ch] max-w-[45%] truncate rounded border border-border bg-background/90 px-2 py-1 text-right font-mono text-[10px] text-muted-foreground">{resizeReadout}</div>
 
       {adjustedContextMenuPosition ? (
         <div
@@ -598,14 +609,6 @@ export function CollisionViewport({
             {axis}
           </button>
         ))}
-        <button
-          type="button"
-          aria-pressed={showResizeHandles}
-          onClick={() => onResizeHandlesChange(!showResizeHandles)}
-          className={`w-[5.25rem] rounded px-1.5 py-0.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${showResizeHandles ? 'bg-foreground text-background' : 'text-foreground hover:bg-accent'}`}
-        >
-          Handles: {showResizeHandles ? 'On' : 'Off'}
-        </button>
         <label className="flex items-center gap-1 rounded border border-border bg-background px-1 py-0.5 text-[10px] font-medium text-muted-foreground">
           <span className="whitespace-nowrap">S</span>
           <select
