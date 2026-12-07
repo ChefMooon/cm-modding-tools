@@ -47,6 +47,4 @@ export function PopoverContent({ className, side = 'bottom', align = 'center', s
       />
     </PrimitivePopover.Portal>
   )
-
-  return typeof document !== 'undefined' ? createPortal(content, document.body) : null
 }
