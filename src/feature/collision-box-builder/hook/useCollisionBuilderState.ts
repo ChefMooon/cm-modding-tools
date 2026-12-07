@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   clampCollisionCoordinate,
   createDefaultState,
@@ -17,8 +17,10 @@ import type { CollisionBox, CollisionShape, MarkerColor, MoveAxis, RotationAxisV
 import { COORDINATE_MAX, COORDINATE_MIN, MARKER_COLORS, MAX_PROJECTS, MAX_SHAPES_PER_PROJECT, ROTATION_VALUES } from '../types/types'
 
 type NumericCoordKey = 'minX' | 'minY' | 'minZ' | 'maxX' | 'maxY' | 'maxZ';
+type ShapeInteraction = { projectId: string; shapes: CollisionShape[]; working: CollisionShape[]; shapeId: string; previewed: boolean }
 
 export function useCollisionBuilderState() {
+  const interactionRef = useRef<ShapeInteraction | null>(null)
   const getRequestedProjectId = () => {
     if (typeof window === 'undefined') {
       return null
@@ -495,6 +497,37 @@ export function useCollisionBuilderState() {
     }))
   }
 
+  const beginShapeInteraction = (id: string) => {
+    if (!activeProject) return
+    const snapshot = activeProject.shapes.map((shape) => ({ ...shape }))
+    interactionRef.current = { projectId: activeProject.id, shapes: snapshot, working: snapshot.map((shape) => ({ ...shape })), shapeId: id, previewed: false }
+  }
+
+  const previewShapeBounds = (id: string, patch: Partial<Pick<CollisionShape, NumericCoordKey>>) => {
+    const interaction = interactionRef.current
+    if (!interaction || interaction.shapeId !== id) return
+    interaction.previewed = true
+    interaction.working = interaction.working.map((shape) => shape.id === id ? { ...shape, ...patch } : shape)
+    updateProject(interaction.projectId, (project) => ({ ...project, shapes: project.shapes.map((shape) => shape.id === id ? { ...shape, ...patch } : shape) }))
+  }
+
+  const commitShapeInteraction = () => {
+    const interaction = interactionRef.current
+    interactionRef.current = null
+    if (!interaction?.previewed) return
+    const original = interaction.shapes.find((shape) => shape.id === interaction.shapeId)
+    const current = interaction.working.find((shape) => shape.id === interaction.shapeId)
+    if (!original || !current || (['minX', 'minY', 'minZ', 'maxX', 'maxY', 'maxZ'] as const).every((key) => original[key] === current[key])) return
+    saveHistoryState(interaction.projectId, interaction.shapes)
+  }
+
+  const cancelShapeInteraction = () => {
+    const interaction = interactionRef.current
+    interactionRef.current = null
+    if (!interaction?.previewed) return
+    updateProject(interaction.projectId, (project) => ({ ...project, shapes: interaction.shapes.map((shape) => ({ ...shape })) }))
+  }
+
   const createNewProject = () => {
     const projectCount = storageState.projects.length
     if (projectCount >= MAX_PROJECTS) {
@@ -574,6 +607,10 @@ export function useCollisionBuilderState() {
     updateShapeSize,
     updateShapeAttribute,
     moveShapeByDelta,
+    beginShapeInteraction,
+    previewShapeBounds,
+    commitShapeInteraction,
+    cancelShapeInteraction,
     handleUndo,
     handleRedo,
     clearCurrentProjectShapes,

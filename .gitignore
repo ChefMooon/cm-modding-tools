@@ -25,3 +25,7 @@ dist-ssr
 
 # Local overview-video workspace
 /overview-video/
+
+# Playwright CLI output and screenshots
+.playwright-cli/
+screenshots/

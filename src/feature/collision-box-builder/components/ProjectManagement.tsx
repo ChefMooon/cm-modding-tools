@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
 import { Download, Info, Plus, Trash2, X } from 'lucide-react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip'
+import { useRef } from 'react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { VoxelProject } from '../types/types'
 import { MAX_PROJECTS, MAX_SHAPES_PER_PROJECT } from '../types/types'
 
@@ -34,109 +35,31 @@ export function ProjectManagement({
   onExportBackup,
   onClearAllProjects,
 }: ProjectManagementProps) {
-  const modalContentRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!isOpen) {
-      return
-    }
-
-    const originalBodyOverflow = document.body.style.overflow
-    const originalBodyHeight = document.body.style.height
-    const originalBodyPosition = document.body.style.position
-    const originalBodyTop = document.body.style.top
-    const originalBodyLeft = document.body.style.left
-    const originalBodyWidth = document.body.style.width
-    const originalHtmlOverflow = document.documentElement.style.overflow
-    const originalHtmlHeight = document.documentElement.style.height
-    const originalHtmlPosition = document.documentElement.style.position
-    const originalHtmlTop = document.documentElement.style.top
-    const originalHtmlLeft = document.documentElement.style.left
-    const originalHtmlWidth = document.documentElement.style.width
-    const originalHtmlOverscrollBehavior = document.documentElement.style.overscrollBehavior
-    const scrollY = window.scrollY
-
-    document.body.style.overflow = 'hidden'
-    document.body.style.height = '100%'
-    document.body.style.position = 'fixed'
-    document.body.style.top = `-${scrollY}px`
-    document.body.style.left = '0'
-    document.body.style.width = '100%'
-    document.documentElement.style.overflow = 'hidden'
-    document.documentElement.style.height = '100%'
-    document.documentElement.style.position = 'fixed'
-    document.documentElement.style.top = `-${scrollY}px`
-    document.documentElement.style.left = '0'
-    document.documentElement.style.width = '100%'
-    document.documentElement.style.overscrollBehavior = 'none'
-
-    const preventBackgroundScroll = (event: WheelEvent | TouchEvent) => {
-      if (modalContentRef.current?.contains(event.target as Node)) {
-        return
-      }
-
-      event.preventDefault()
-    }
-
-    const preventBackgroundKeyboardScroll = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && modalContentRef.current?.contains(event.target)) {
-        return
-      }
-
-      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
-        event.preventDefault()
-      }
-    }
-
-    document.addEventListener('wheel', preventBackgroundScroll, { passive: false })
-    document.addEventListener('touchmove', preventBackgroundScroll, { passive: false })
-    document.addEventListener('keydown', preventBackgroundKeyboardScroll)
-
-    return () => {
-      document.body.style.overflow = originalBodyOverflow
-      document.body.style.height = originalBodyHeight
-      document.body.style.position = originalBodyPosition
-      document.body.style.top = originalBodyTop
-      document.body.style.left = originalBodyLeft
-      document.body.style.width = originalBodyWidth
-      document.documentElement.style.overflow = originalHtmlOverflow
-      document.documentElement.style.height = originalHtmlHeight
-      document.documentElement.style.position = originalHtmlPosition
-      document.documentElement.style.top = originalHtmlTop
-      document.documentElement.style.left = originalHtmlLeft
-      document.documentElement.style.width = originalHtmlWidth
-      document.documentElement.style.overscrollBehavior = originalHtmlOverscrollBehavior
-      window.scrollTo(0, scrollY)
-      document.removeEventListener('wheel', preventBackgroundScroll)
-      document.removeEventListener('touchmove', preventBackgroundScroll)
-      document.removeEventListener('keydown', preventBackgroundKeyboardScroll)
-    }
-  }, [isOpen])
-
-  if (!isOpen) {
-    return null
-  }
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  const dialogContentRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-background/80 backdrop-blur-sm">
-      <div className="flex min-h-screen items-center justify-center p-3">
-        <div ref={modalContentRef} className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent
+        ref={dialogContentRef}
+        className="flex max-h-[calc(100dvh-1.5rem)] max-w-3xl flex-col overflow-hidden p-0"
+        onInteractOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          dialogContentRef.current?.focus({ preventScroll: true })
+        }}
+        onCloseAutoFocus={(event) => { event.preventDefault(); const target = returnFocusRef.current; returnFocusRef.current = null; if (target?.isConnected && target !== document.body) target.focus({ preventScroll: true }); else document.querySelector<HTMLElement>('[data-dialog-focus-fallback]')?.focus({ preventScroll: true }) }}
+      >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
-              <h2 className="text-base font-semibold text-foreground">Project management</h2>
-              <p className="text-sm text-muted-foreground">Review, rename, switch, and organize saved projects.</p>
+              <DialogTitle className="text-base font-semibold text-foreground">Project management</DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">Review, rename, switch, and organize saved projects.</DialogDescription>
             </div>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button type="button" onClick={onClose} className="rounded p-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" aria-label="Close project management">
-                  <X size={18} />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="top">Close project management</TooltipContent>
-            </Tooltip>
+            <TooltipProvider><Tooltip><TooltipTrigger asChild><button type="button" onClick={onClose} className="rounded p-2 text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Close project management"><X size={18} /></button></TooltipTrigger><TooltipContent onEscapeKeyDown={() => onClose()}>Close project management</TooltipContent></Tooltip></TooltipProvider>
           </div>
 
-          <div className="flex flex-1 flex-col gap-3 overflow-hidden p-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-muted/70 p-3">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Projects</p>
@@ -149,7 +72,7 @@ export function ProjectManagement({
               </div>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
               {projects.length === 0 ? (
                 <div className="rounded border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                   No projects yet. Create one to begin building collision shapes.
@@ -230,8 +153,7 @@ export function ProjectManagement({
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

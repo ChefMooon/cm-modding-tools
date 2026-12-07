@@ -1,27 +1,206 @@
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Line } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Vector3 } from 'three';
+import { Plane, Raycaster, Vector2, Vector3, Euler } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { ViewportToolbar, type PreviewDirection } from './ViewportToolbar';
 import { ViewportGizmoOverlay, ViewportGizmoScene, type ViewPreset } from './ViewportGizmo';
-import type { CollisionBox, MoveAxis } from '../types/types';
+import type { CollisionBox } from '../types/types';
 import { getEffectiveStepValue } from '../lib/stepUtils';
+import { snappedMovePatch, worldDeltaToShapeDelta, type DragAxisLock } from '../lib/viewportInteraction';
+import { clampResizeFace, closestAxisParameter, type ResizeFace } from '../lib/viewportInteraction';
+import { ShapeResizeHandles } from './ShapeResizeHandles';
+import type { MutableRefObject } from 'react';
+import type { Quaternion } from 'three';
 
 interface ViewportProps {
   boxes: CollisionBox[];
   selectedBoxId: string | null;
-  moveAxis: MoveAxis;
+  moveAxis: DragAxisLock;
   moveStep: number;
+  showResizeHandles: boolean;
   showPivotPoint: boolean;
   activePreviewDirection: PreviewDirection;
   isViewportToolbarOpen: boolean;
   onSelectBox: (id: string) => void;
-  onMoveAxisChange: (axis: MoveAxis) => void;
+  onMoveAxisChange: (axis: DragAxisLock) => void;
   onMoveStepChange: (step: number) => void;
-  onMoveBox: (id: string, axis: MoveAxis, delta: number) => void;
+  onResizeHandlesChange: (show: boolean) => void;
+  onBeginShapeInteraction: (id: string) => void;
+  onPreviewShapeBounds: (id: string, patch: Partial<CollisionBox>) => void;
+  onCommitShapeInteraction: () => void;
+  onCancelShapeInteraction: () => void;
   onPreviewDirectionChange: (direction: PreviewDirection) => void;
   onViewportToolbarToggle: () => void;
+  cameraQuaternionRef: MutableRefObject<Quaternion>;
+}
+
+type DragControllerApi = { start: (event: PointerEvent, shape: CollisionBox, worldCenter: Vector3, resize?: { face: ResizeFace; origin: Vector3; direction: Vector3 }) => void };
+
+function ViewportDragController({ apiRef, axis, step, direction, showResizeHandles, cameraQuaternionRef, begin, preview, commit, cancel, setReadout }: {
+  apiRef: React.MutableRefObject<DragControllerApi | null>; axis: DragAxisLock; step: number; direction: PreviewDirection; showResizeHandles: boolean;
+  cameraQuaternionRef: MutableRefObject<Quaternion>;
+  begin: (id: string) => void; preview: (id: string, patch: Partial<CollisionBox>) => void; commit: () => void; cancel: () => void; setReadout: (value: string) => void;
+}) {
+  const { camera, gl } = useThree();
+  const controls = useThree((state) => state.controls) as OrbitControlsImpl | undefined;
+  const controlsRef = useRef<OrbitControlsImpl | undefined>(controls);
+  useFrame(() => cameraQuaternionRef.current.copy(camera.quaternion));
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragRef = useRef<{ pointerId: number; shape: CollisionBox; center: Vector3; startX: number; startY: number; started: boolean; startDistance: number; axis: DragAxisLock; step: number; direction: PreviewDirection; axisValid: boolean; resize?: { face: ResizeFace; origin: Vector3; direction: Vector3; initial: number } } | null>(null);
+  const handlersRef = useRef({ begin, preview, commit, cancel });
+  const optionsRef = useRef({ axis, step, direction });
+  useLayoutEffect(() => {
+    handlersRef.current = { begin, preview, commit, cancel };
+    optionsRef.current = { axis, step, direction };
+    controlsRef.current = controls;
+    canvasRef.current = gl.domElement;
+    apiRef.current = { start: (event, shape, worldCenter, resize) => {
+      if (!event.isPrimary || event.button !== 0 || dragRef.current) return;
+      const options = optionsRef.current;
+      handlersRef.current.begin(shape.id);
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const ndc = new Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      const raycaster = new Raycaster(); raycaster.setFromCamera(ndc, camera);
+      let startDistance = 0;
+      let axisValid = true;
+      if (options.axis !== 'Free') {
+        const index = options.axis === 'X' ? 0 : options.axis === 'Y' ? 1 : 2;
+        const unit = new Vector3(index === 0 ? 1 : 0, index === 1 ? 1 : 0, index === 2 ? 1 : 0);
+        const parallel = raycaster.ray.direction.dot(unit);
+        if (Math.abs(parallel) <= 0.98) {
+          const v = raycaster.ray.origin.clone().sub(worldCenter);
+          startDistance = (unit.dot(v) - parallel * raycaster.ray.direction.dot(v)) / (1 - parallel * parallel);
+        } else axisValid = false;
+      }
+      try { canvas.setPointerCapture(event.pointerId); } catch { /* browser capture can fail during teardown */ }
+      if (controlsRef.current) controlsRef.current.enabled = false;
+      priorTouchAction.current = canvas.style.touchAction;
+      canvas.style.touchAction = 'none';
+      priorCursor.current = canvas.style.cursor;
+      canvas.style.cursor = 'grabbing';
+      const resizeStart = resize ? closestAxisParameter(raycaster.ray.origin, raycaster.ray.direction, resize.origin, resize.direction) : null;
+      dragRef.current = { pointerId: event.pointerId, shape: { ...shape }, center: worldCenter, startX: event.clientX, startY: event.clientY, started: false, startDistance, axis: options.axis, step: options.step, direction: options.direction, axisValid, resize: resize && resizeStart !== null ? { ...resize, initial: resizeStart } : undefined };
+    } };
+  }, [apiRef, begin, camera, cancel, commit, controls, direction, gl, preview, step, axis]);
+  const pendingPatch = useRef<{ id: string; patch: Partial<CollisionBox> } | null>(null);
+  const frame = useRef<number | null>(null);
+  const priorTouchAction = useRef<string | null>(null);
+  const priorCursor = useRef<string | null>(null);
+  const cancelResizeRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const release = () => { if (controlsRef.current) controlsRef.current.enabled = true; };
+    const flush = () => {
+      frame.current = null;
+      const pending = pendingPatch.current; pendingPatch.current = null;
+      if (pending) handlersRef.current.preview(pending.id, pending.patch);
+    };
+    const finish = (shouldCancel: boolean) => {
+      const drag = dragRef.current;
+      if (!drag) return;
+      dragRef.current = null;
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      const pending = pendingPatch.current;
+      pendingPatch.current = null;
+      if (shouldCancel) handlersRef.current.cancel();
+      else {
+        if (pending) handlersRef.current.preview(pending.id, pending.patch);
+        if (drag.started) handlersRef.current.commit(); else handlersRef.current.cancel();
+      }
+      release();
+      setReadout('');
+      if (priorTouchAction.current !== null) { canvas.style.touchAction = priorTouchAction.current; priorTouchAction.current = null; }
+      if (priorCursor.current !== null) { canvas.style.cursor = priorCursor.current; priorCursor.current = null; }
+      try { if (canvas.hasPointerCapture(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be gone */ }
+    };
+    cancelResizeRef.current = () => {
+      if (dragRef.current?.resize) finish(true);
+    };
+    const pointerMove = (event: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const threshold = event.pointerType === 'mouse' ? 4 : 8;
+      if (!drag.started && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < threshold) return;
+      drag.started = true;
+      const rect = canvas.getBoundingClientRect();
+      const ndc = new Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      const raycaster = new Raycaster(); raycaster.setFromCamera(ndc, camera);
+      const delta = new Vector3();
+      if (drag.resize) {
+        const parameter = closestAxisParameter(raycaster.ray.origin, raycaster.ray.direction, drag.resize.origin, drag.resize.direction);
+        if (parameter === null) return;
+        const face = drag.resize.face;
+        const key = `${face.side}${face.axis}` as keyof CollisionBox;
+        const sign = face.side === 'min' ? -1 : 1;
+        const current = drag.resize.face.side === 'min' ? drag.shape[`min${drag.resize.face.axis}`] : drag.shape[`max${drag.resize.face.axis}`];
+        const raw = current + (parameter - drag.resize.initial) * 16 * sign;
+        const limited = clampResizeFace(drag.shape, face, raw);
+        const effectiveStep = getEffectiveStepValue(drag.step, event);
+        const snapped = current + Math.round((limited.value - current) / effectiveStep) * effectiveStep;
+        const result = clampResizeFace(drag.shape, face, snapped);
+        pendingPatch.current = { id: drag.shape.id, patch: { [key]: result.value } };
+        setReadout(`${key} ${result.value}${result.clamped || result.value !== snapped ? ' — limit' : ''}`);
+        if (frame.current === null) frame.current = requestAnimationFrame(flush);
+        return;
+      }
+      if (drag.axis === 'Free') {
+        const forward = camera.getWorldDirection(new Vector3());
+        const components = [Math.abs(forward.x), Math.abs(forward.y), Math.abs(forward.z)];
+        const dominant = components.indexOf(Math.max(...components));
+        const normal = new Vector3(dominant === 0 ? 1 : 0, dominant === 1 ? 1 : 0, dominant === 2 ? 1 : 0);
+        const plane = new Plane().setFromNormalAndCoplanarPoint(normal, drag.center);
+        const startNdc = new Vector2(((drag.startX - rect.left) / rect.width) * 2 - 1, -((drag.startY - rect.top) / rect.height) * 2 + 1);
+        const startRay = new Raycaster(); startRay.setFromCamera(startNdc, camera);
+        if (Math.abs(startRay.ray.direction.dot(normal)) < 0.05 || Math.abs(raycaster.ray.direction.dot(normal)) < 0.05) return;
+        const startPoint = startRay.ray.intersectPlane(plane, new Vector3());
+        const point = raycaster.ray.intersectPlane(plane, new Vector3());
+        if (!startPoint || !point) return;
+        delta.copy(point).sub(startPoint).multiplyScalar(16);
+        delta.setComponent(dominant, 0);
+      } else {
+        if (!drag.axisValid) return;
+        const index = drag.axis === 'X' ? 0 : drag.axis === 'Y' ? 1 : 2;
+        const unit = new Vector3(index === 0 ? 1 : 0, index === 1 ? 1 : 0, index === 2 ? 1 : 0);
+        const parallel = Math.abs(raycaster.ray.direction.dot(unit));
+        if (parallel > 0.98) return;
+        const v = raycaster.ray.origin.clone().sub(drag.center);
+        const s = (unit.dot(v) - raycaster.ray.direction.dot(unit) * raycaster.ray.direction.dot(v)) / (1 - parallel * parallel);
+        delta.copy(unit).multiplyScalar((s - drag.startDistance) * 16);
+      }
+      const localDelta = worldDeltaToShapeDelta([delta.x, delta.y, delta.z], drag.shape, drag.direction);
+      const effectiveStep = getEffectiveStepValue(drag.step, event);
+      const patch = snappedMovePatch(drag.shape, localDelta, effectiveStep);
+      pendingPatch.current = { id: drag.shape.id, patch };
+      if (frame.current === null) frame.current = requestAnimationFrame(flush);
+    };
+    const pointerUp = (event: PointerEvent) => { if (dragRef.current?.pointerId === event.pointerId) finish(false); };
+    const pointerCancel = (event: PointerEvent) => { if (dragRef.current?.pointerId === event.pointerId) finish(true); };
+    const lostCapture = (event: PointerEvent) => { if (dragRef.current?.pointerId === event.pointerId) finish(true); };
+    const blur = () => finish(true);
+    const keydown = (event: KeyboardEvent) => {
+      if (!dragRef.current) return;
+      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); finish(true); }
+      else { event.stopImmediatePropagation(); if (event.ctrlKey || event.metaKey || event.key.startsWith('Arrow')) event.preventDefault(); }
+    };
+    canvas.addEventListener('pointermove', pointerMove);
+    canvas.addEventListener('pointerup', pointerUp);
+    canvas.addEventListener('pointercancel', pointerCancel);
+    canvas.addEventListener('lostpointercapture', lostCapture);
+    window.addEventListener('blur', blur);
+    window.addEventListener('keydown', keydown, true);
+    return () => { finish(true); canvas.removeEventListener('pointermove', pointerMove); canvas.removeEventListener('pointerup', pointerUp); canvas.removeEventListener('pointercancel', pointerCancel); canvas.removeEventListener('lostpointercapture', lostCapture); window.removeEventListener('blur', blur); window.removeEventListener('keydown', keydown, true); };
+  }, [camera, gl, controls, setReadout]);
+
+  useEffect(() => {
+    if (!showResizeHandles) cancelResizeRef.current();
+  }, [showResizeHandles]);
+
+  return null;
 }
 
 const markerColorMap = {
@@ -62,17 +241,24 @@ export function CollisionViewport({
   selectedBoxId,
   moveAxis,
   moveStep,
+  showResizeHandles,
   showPivotPoint,
   activePreviewDirection,
   isViewportToolbarOpen,
   onSelectBox,
   onMoveAxisChange,
   onMoveStepChange,
-  onMoveBox,
+  onResizeHandlesChange,
+  onBeginShapeInteraction,
+  onPreviewShapeBounds,
+  onCommitShapeInteraction,
+  onCancelShapeInteraction,
   onPreviewDirectionChange,
   onViewportToolbarToggle,
+  cameraQuaternionRef,
 }: ViewportProps) {
-  const [dragState, setDragState] = useState<{ boxId: string; lastX: number; lastY: number; axis: MoveAxis } | null>(null);
+  const dragControllerRef = useRef<DragControllerApi | null>(null);
+  const [resizeReadout, setResizeReadout] = useState('');
   const [contextMenuPosition, setContextMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const [adjustedContextMenuPosition, setAdjustedContextMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -92,29 +278,11 @@ export function CollisionViewport({
     );
   }
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>, boxId: string) => {
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>, box: CollisionBox, center: Vector3) => {
+    if (!event.isPrimary || event.button !== 0) return;
     event.stopPropagation();
-    onSelectBox(boxId);
-    setDragState({ boxId, lastX: event.clientX, lastY: event.clientY, axis: moveAxis });
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragState) return;
-
-    const deltaX = Math.round((event.clientX - dragState.lastX) / 60);
-    const deltaY = Math.round((event.clientY - dragState.lastY) / 60);
-    const deltaUnits = dragState.axis === 'X' ? deltaX : dragState.axis === 'Y' ? deltaY : Math.round((deltaX + deltaY) / 2);
-    const effectiveStep = getEffectiveStepValue(moveStep, event);
-
-    if (deltaUnits !== 0) {
-      onMoveBox(dragState.boxId, dragState.axis, deltaUnits * effectiveStep);
-    }
-
-    setDragState({ ...dragState, lastX: event.clientX, lastY: event.clientY });
-  };
-
-  const handlePointerUp = () => {
-    setDragState(null);
+    onSelectBox(box.id);
+    dragControllerRef.current?.start(event.nativeEvent, box, center);
   };
 
   useEffect(() => () => {
@@ -270,12 +438,10 @@ export function CollisionViewport({
 
   return (
     <div
-      className="relative h-[320px] w-full overflow-visible rounded-lg border border-border bg-muted sm:h-[380px] md:h-[460px] lg:h-[560px] xl:h-[640px]"
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp}
+      className="relative h-[320px] w-full overflow-visible rounded-lg border border-border bg-muted cursor-grab sm:h-[380px] md:h-[460px] lg:h-[560px] xl:h-[640px]"
     >
       <Canvas camera={{ position: [2.2, 2.2, 3.2], fov: 45 }}>
+        <ViewportDragController apiRef={dragControllerRef} axis={moveAxis} step={moveStep} direction={activePreviewDirection} showResizeHandles={showResizeHandles} cameraQuaternionRef={cameraQuaternionRef} begin={onBeginShapeInteraction} preview={onPreviewShapeBounds} commit={onCommitShapeInteraction} cancel={onCancelShapeInteraction} setReadout={setResizeReadout} />
         <ambientLight intensity={0.9} />
         <directionalLight position={[10, 15, 10]} intensity={0.4} />
 
@@ -342,7 +508,10 @@ export function CollisionViewport({
               <group
                 position={[pivotX, pivotY, pivotZ]}
                 onPointerDown={(e) => {
-                  handlePointerDown(e as unknown as React.PointerEvent<HTMLDivElement>, box.id);
+                  const center = new Vector3(posX, posY, posZ);
+                  const pivot = new Vector3(pivotX, pivotY, pivotZ);
+                  center.sub(pivot).applyEuler(new Euler(rotationX, rotationY, rotationZ, 'XYZ')).add(pivot);
+                  handlePointerDown(e as unknown as React.PointerEvent<HTMLElement>, box, center);
                 }}
               >
                 <group rotation={[rotationX, rotationY, rotationZ]}>
@@ -361,6 +530,17 @@ export function CollisionViewport({
                       <meshBasicMaterial color={isSelected ? '#fbbf24' : markerColor} wireframe />
                     </mesh>
                   </group>
+                  {isSelected && showResizeHandles ? <ShapeResizeHandles box={box} center={[(posX - pivotX), (posY - pivotY), (posZ - pivotZ)]} dimensions={[width, height, depth]}
+                    onHover={() => undefined}
+                    onStart={(event, shape, face, origin, direction) => {
+                      event.stopPropagation(); onSelectBox(shape.id);
+                      const mapped = activePreviewDirection === 'WEST'
+                        ? face.axis === 'X' ? { axis: 'Z' as const, side: face.side } : face.axis === 'Z' ? { axis: 'X' as const, side: face.side === 'min' ? 'max' as const : 'min' as const } : face
+                        : activePreviewDirection === 'EAST'
+                          ? face.axis === 'X' ? { axis: 'Z' as const, side: face.side === 'min' ? 'max' as const : 'min' as const } : face.axis === 'Z' ? { axis: 'X' as const, side: face.side } : face
+                          : face.axis === 'X' || face.axis === 'Z' ? { ...face, side: activePreviewDirection === 'SOUTH' ? face.side === 'min' ? 'max' as const : 'min' as const : face.side } : face;
+                      dragControllerRef.current?.start(event.nativeEvent, shape, origin, { face: mapped, origin, direction });
+                    }} /> : null}
                 </group>
               </group>
             </group>
@@ -382,6 +562,8 @@ export function CollisionViewport({
       ) : null}
 
       <ViewportGizmoOverlay onViewChange={handleViewChange} onContextMenuRequest={(x, y) => setContextMenuPosition({ x, y })} />
+
+      <div role="status" aria-live="polite" className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 min-w-[14ch] max-w-[45%] truncate rounded border border-border bg-background/90 px-2 py-1 text-right font-mono text-[10px] text-muted-foreground">{resizeReadout}</div>
 
       {adjustedContextMenuPosition ? (
         <div
@@ -406,7 +588,7 @@ export function CollisionViewport({
       ) : null}
 
       <div className="pointer-events-auto absolute right-2.5 top-2.5 z-10 flex flex-wrap items-center justify-end gap-1 rounded border border-border bg-background/95 px-1.5 py-1 shadow-sm">
-        {(['X', 'Y', 'Z'] as const).map((axis) => (
+        {(['Free', 'X', 'Y', 'Z'] as const).map((axis) => (
           <button
             key={axis}
             type="button"
@@ -416,6 +598,14 @@ export function CollisionViewport({
             {axis}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={showResizeHandles}
+          onClick={() => onResizeHandlesChange(!showResizeHandles)}
+          className={`w-[5.25rem] rounded px-1.5 py-0.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${showResizeHandles ? 'bg-foreground text-background' : 'text-foreground hover:bg-accent'}`}
+        >
+          Handles: {showResizeHandles ? 'On' : 'Off'}
+        </button>
         <label className="flex items-center gap-1 rounded border border-border bg-background px-1 py-0.5 text-[10px] font-medium text-muted-foreground">
           <span className="whitespace-nowrap">S</span>
           <select
