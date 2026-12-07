@@ -236,22 +236,23 @@ export function useCollisionBuilderState() {
     if (!activeProject || !selectedShape) return
 
     saveHistoryState(activeProject.id, activeProject.shapes)
+    const { minX, minY, minZ, maxX, maxY, maxZ, pivotX, pivotY, pivotZ, rotationX, rotationY, rotationZ } = createShape()
     updateProject(activeProject.id, (project) => ({
       ...project,
       shapes: project.shapes.map((shape: CollisionShape) => (shape.id === selectedShape.id ? {
         ...shape,
-        minX: 4,
-        minY: 2,
-        minZ: 4,
-        maxX: 12,
-        maxY: 10,
-        maxZ: 12,
-        pivotX: 0,
-        pivotY: 0,
-        pivotZ: 0,
-        rotationX: 0,
-        rotationY: 0,
-        rotationZ: 0,
+        minX,
+        minY,
+        minZ,
+        maxX,
+        maxY,
+        maxZ,
+        pivotX,
+        pivotY,
+        pivotZ,
+        rotationX,
+        rotationY,
+        rotationZ,
       } : shape)),
     }))
   }
