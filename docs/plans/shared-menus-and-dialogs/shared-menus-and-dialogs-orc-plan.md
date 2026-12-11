@@ -1,13 +1,13 @@
 ---
 name: shared-menus-and-dialogs
 type: orc-plan
-status: IN_REVIEW
+status: COMPLETED
 source_brainstorm: none
 planner: gpt-6.1-terra/medium
 implementer: codex gpt-6.1-terra medium
 dispatch: ctx_6d6eacd3ba04
 created: 2026-12-01
-phases: 0/4
+phases: 4/4
 size: M
 files: 13
 plan_time: n/a
@@ -123,5 +123,9 @@ Size M · 4 phases · 13 files · 2 parallel-safe phases · longest chain P1 →
 
 - Claude reviewer verdict: fixes-needed, minor findings only; build and lint passed with existing warnings. Browser and visual acceptance not independently reviewed.
 - Triage: focus return for Import was subsequently exercised by the Antigravity worker; the tooltip Escape handler implements the plan's first-Escape dialog dismissal. Remaining suggestions concern fallback outline, redundant state update, and permitted backdrop styling; no demonstrated functional defect. Dark, narrow, import/drop, long-list and edge placement checks remain unverified.
+
+### 8. Closed (2026-12-11)
+Marked COMPLETED at the owner's request (relayed by Gina): done means built and committed. Committed (2ecba7a). P1-P4 were implemented per the implementer report; the phase count had never been updated.
+Open checks, carried to the release: Dark theme, narrow layout, import/drop, long list and edge placement checks.
 
 <!-- run-log-end -->

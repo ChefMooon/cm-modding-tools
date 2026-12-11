@@ -1,7 +1,7 @@
 ---
 name: move-resize-shapes-viewport
 type: orc-plan
-status: IN_REVIEW
+status: COMPLETED
 source_brainstorm: none
 planner: sonnet/medium
 implementer: codex gpt-6.1-terra medium
@@ -356,5 +356,9 @@ cost: stage=fixes harness=codex model=gpt-6.1-terra/medium usage=n/a
 ### 9. Resize handles toggle (2026-12-03)
 Sent to Codex follow-up ctx_e12a65d71859. STATUS done. Fixed-width "Handles: Off/On" toggle in CollisionViewport.tsx, default Off, handles not rendered when off, disabling cancels an active resize via the resize cancel path; preference stored with the existing guarded useLocalStorage hook under its own key from collision-box-builder.tsx; clear-all-data leaves it. ARCHITECTURE.md updated. build, tsc -b, lint (2 old warnings), capture:readme-screenshots, git diff --check pass; builder-light.png shows Handles: Off beside the axis controls without overlap and no handles (expected). Unverified: 360 px layout, storage-blocked and reload behavior, active-resize cancel, all manual interactions. Nothing committed.
 cost: stage=fixes harness=codex model=gpt-6.1-terra/medium usage=n/a
+
+### 10. Closed (2026-12-11)
+Marked COMPLETED at the owner's request (relayed by Gina): done means built and committed. Committed (689a2a2, follow-ups through f77e77c). The review blocker and major finding were fixed; the owner skipped the minor findings.
+Open checks, carried to the release: Manual drag, resize, keyboard, undo, bounds, touch and narrow layout checks.
 
 <!-- run-log-end -->
