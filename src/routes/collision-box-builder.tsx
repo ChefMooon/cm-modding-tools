@@ -18,6 +18,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage'
 import type { PreviewDirection } from '../feature/collision-box-builder/components/ViewportToolbar'
 import { collectFilesFromItems } from '../feature/collision-box-builder/lib/importFileUtils'
 import { getEffectiveStepValue } from '../feature/collision-box-builder/lib/stepUtils'
+import { shapesInSet } from '../feature/collision-box-builder/lib/shapeSets'
 import type { DragAxisLock } from '../feature/collision-box-builder/lib/viewportInteraction'
 import { getArrowAxisDelta, mapPreviewAxisDelta, type ArrowMoveKey } from '../feature/collision-box-builder/lib/arrowDirection'
 import { COORDINATE_MAX, COORDINATE_MIN, MAX_PROJECTS, MAX_SHAPES_PER_PROJECT } from '../feature/collision-box-builder/types/types'
@@ -56,6 +57,7 @@ function RouteComponent() {
 
   const {
     activeProject,
+    activeSet,
     shapes,
     effectiveActiveProjectId,
     selectedShape,
@@ -83,7 +85,7 @@ function RouteComponent() {
     cancelShapeInteraction,
     handleUndo,
     handleRedo,
-    clearCurrentProjectShapes,
+    clearActiveSetShapes,
     createNewProject,
     switchProject,
     deleteProject,
@@ -110,18 +112,20 @@ function RouteComponent() {
     }
   }, [])
 
-  const requestClearCurrentProjectShapes = () => {
+  const requestClearActiveSetShapes = () => {
+    const setLabel = activeSet === 'collision' ? 'collision' : 'selection'
+
     if (!activeProject || shapes.length === 0) {
-      setStatusMessage('The current project already has no shapes.')
+      setStatusMessage(`The current project already has no ${setLabel} shapes.`)
       return
     }
 
     openConfirmation({
-      title: 'Clear Project Shapes?',
-      description: 'This will permanently remove all voxel collision shapes inside the current project. This action cannot be undone.',
+      title: `Clear ${setLabel} shapes?`,
+      description: `This will permanently remove all ${setLabel} shapes inside the current project.`,
       confirmLabel: 'Clear shapes',
       confirmVariant: 'destructive',
-      onConfirm: clearCurrentProjectShapes,
+      onConfirm: clearActiveSetShapes,
     })
   }
 
@@ -476,7 +480,7 @@ function RouteComponent() {
                     Projects: {storageUsage.projectCount}/{MAX_PROJECTS}
                   </div>
                   <div className="rounded border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground">
-                    Shapes: {shapes.length}/{MAX_SHAPES_PER_PROJECT}
+                    Shapes: {activeProject?.shapes.length ?? 0}/{MAX_SHAPES_PER_PROJECT}
                   </div>
                 </div>
               </div>
@@ -504,7 +508,7 @@ function RouteComponent() {
               />
             </div>
 
-            <JavaCodeGenerator shapes={shapes} copyToClipboard={copyToClipboard} />
+            <JavaCodeGenerator shapes={shapesInSet(activeProject?.shapes ?? [], 'collision')} copyToClipboard={copyToClipboard} />
           </div>
 
           <div className="relative z-0 min-w-0 space-y-2 lg:w-[320px] lg:flex-none lg:sticky lg:top-4 lg:self-start">
@@ -522,7 +526,7 @@ function RouteComponent() {
               selectedShapeId={selectedShapeId}
               onSelectShape={setSelectedShapeId}
               onAddShape={addNewShape}
-              onClearShapes={requestClearCurrentProjectShapes}
+              onClearShapes={requestClearActiveSetShapes}
               onRemoveShape={removeShape}
               onToggleVisibility={toggleVisibility}
               onCopyShapeDimensions={copyShapeDimensions}

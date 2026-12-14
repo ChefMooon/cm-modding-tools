@@ -17,6 +17,7 @@ export type ImportConflictAction = 'import' | 'overwrite' | 'skip';
 export interface ImportProjectPayload {
   name: string;
   shapes: CollisionShape[];
+  sourceType: 'model' | 'backup';
   importTarget: ImportTarget;
   boxShapeMode: BoxShapeMode;
   conflictAction?: ImportConflictAction;
@@ -443,7 +444,7 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
     }
 
     onImport({
-      projects: parsedFiles.flatMap((parsedFile) => {
+      projects: parsedFiles.flatMap<ImportProjectPayload>((parsedFile) => {
         if (parsedFile.sourceType === 'backup') {
           const project = parsedFile.backupProjects?.[0];
           if (!project) {
@@ -453,6 +454,7 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
           return [{
             name: parsedFile.projectName,
             shapes: project.shapes,
+            sourceType: 'backup',
             importTarget: getItemEffectiveTarget(parsedFile),
             boxShapeMode: getItemEffectiveShapeMode(parsedFile),
             conflictAction: parsedFile.conflictAction ?? (parsedFile.existingProject ? 'skip' : 'import'),
@@ -464,6 +466,7 @@ export function JSONImport({ isOpen, onClose, onImport, existingProjects = [], i
         return [{
           name: parsedFile.projectName,
           shapes: createBoxesForFile(parsedFile),
+          sourceType: 'model',
           importTarget: getItemEffectiveTarget(parsedFile),
           boxShapeMode: getItemEffectiveShapeMode(parsedFile),
           conflictAction: 'import',
