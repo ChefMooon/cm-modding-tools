@@ -553,7 +553,7 @@ function RouteComponent() {
               />
             </div>
 
-            <JavaCodeGenerator shapes={shapesInSet(activeProject?.shapes ?? [], 'collision')} copyToClipboard={copyToClipboard} />
+            <JavaCodeGenerator shapes={allProjectShapes} copyToClipboard={copyToClipboard} />
           </div>
 
           <div className="relative z-0 min-w-0 space-y-2 lg:w-[320px] lg:flex-none lg:sticky lg:top-4 lg:self-start">
