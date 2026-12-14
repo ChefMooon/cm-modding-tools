@@ -4,11 +4,13 @@ import {
   type MarkerColor,
   type MarkerColorSource,
   type RotationAxisValue,
+  type ShapeSet,
   type VoxelProject,
   MAX_PROJECTS,
   MAX_SHAPES_PER_PROJECT,
   MARKER_COLORS,
   ROTATION_VALUES,
+  SHAPE_SETS,
   STORAGE_KEY,
   STORAGE_VERSION,
   COORDINATE_MAX,
@@ -26,6 +28,10 @@ export interface CollisionBuilderBackupPayload {
 
 function normalizeRotation(value: unknown): RotationAxisValue {
   return ROTATION_VALUES.includes(value as RotationAxisValue) ? value as RotationAxisValue : 0
+}
+
+export function normalizeShapeSet(value: unknown): ShapeSet {
+  return SHAPE_SETS.includes(value as ShapeSet) ? value as ShapeSet : 'collision'
 }
 
 function resolveMarkerColorState(overrides: Partial<CollisionShape> = {}) {
@@ -48,6 +54,7 @@ export function createShape(overrides: Partial<CollisionShape> = {}): CollisionS
   return {
     id: overrides.id ?? crypto.randomUUID(),
     name: overrides.name ?? 'shape_1',
+    set: normalizeShapeSet(overrides.set),
     visible: overrides.visible ?? true,
     markerColor,
     markerColorSource,
@@ -200,6 +207,32 @@ export function createBackupPayload(state: LocalStorageState): CollisionBuilderB
   }
 }
 
+export function cloneBackupProjects(state: LocalStorageState) {
+  return state.projects.map((project) => ({
+    name: project.name,
+    shapes: project.shapes.map((shape) => createShape({
+      id: crypto.randomUUID(),
+      name: shape.name,
+      set: shape.set,
+      visible: shape.visible,
+      markerColor: shape.markerColor,
+      markerColorSource: shape.markerColorSource,
+      minX: shape.minX,
+      minY: shape.minY,
+      minZ: shape.minZ,
+      maxX: shape.maxX,
+      maxY: shape.maxY,
+      maxZ: shape.maxZ,
+      pivotX: shape.pivotX,
+      pivotY: shape.pivotY,
+      pivotZ: shape.pivotZ,
+      rotationX: shape.rotationX,
+      rotationY: shape.rotationY,
+      rotationZ: shape.rotationZ,
+    })),
+  }))
+}
+
 export function parseBackupPayload(value: unknown): LocalStorageState | null {
   if (typeof value !== 'object' || value === null) {
     return null
@@ -290,6 +323,7 @@ export function normalizeState(state: LocalStorageState): LocalStorageState {
 
         return {
           ...shape,
+          set: normalizeShapeSet(shape.set),
           markerColor,
           markerColorSource,
           pivotX: typeof shape.pivotX === 'number' ? shape.pivotX : 0,

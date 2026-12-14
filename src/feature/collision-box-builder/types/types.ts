@@ -1,11 +1,13 @@
 export type MarkerColor = 'Light Blue' | 'Yellow' | 'Orange' | 'Red' | 'Purple' | 'Blue' | 'Green' | 'Lime' | 'Pink' | 'Silver';
 export type MarkerColorSource = 'selected' | 'random';
+export type ShapeSet = 'collision' | 'selection';
 
 export type RotationAxisValue = -45 | -22.5 | 0 | 22.5 | 45;
 
 export interface CollisionShape {
   id: string;
   name: string;
+  set: ShapeSet;
   visible: boolean;
   markerColor: MarkerColor;
   markerColorSource: MarkerColorSource;
@@ -38,7 +40,8 @@ export interface LocalStorageState {
 }
 
 export const STORAGE_KEY = 'cm-modding-tools:collision-builder-state';
-export const STORAGE_VERSION = '1.1.0';
+export const STORAGE_VERSION = '1.2.0';
+export const SHAPE_SETS: ShapeSet[] = ['collision', 'selection'];
 export const MAX_PROJECTS = 50;
 export const MAX_SHAPES_PER_PROJECT = 50;
 export const COORDINATE_MIN = -16;

@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, FileJson2, Upload, XCircle, X } from 'lucide-re
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { CollisionShape } from '../types/types';
-import { clampCollisionCoordinate, createShape, parseBackupPayload } from '../lib/persistence';
+import { clampCollisionCoordinate, cloneBackupProjects, createShape, parseBackupPayload } from '../lib/persistence';
 import { collectFilesFromItems, collectFilesFromSelection } from '../lib/importFileUtils';
 
 type ImportTarget = 'current-project' | 'new-projects';
@@ -54,28 +54,7 @@ const parseBackupFile = async (file: File) => {
     throw new Error('The selected file is not a supported collision-builder backup export.');
   }
 
-  return backupState.projects.map((project) => ({
-    name: project.name,
-    shapes: project.shapes.map((shape) => createShape({
-      id: crypto.randomUUID(),
-      name: shape.name,
-      visible: shape.visible,
-      markerColor: shape.markerColor,
-      markerColorSource: shape.markerColorSource,
-      minX: shape.minX,
-      minY: shape.minY,
-      minZ: shape.minZ,
-      maxX: shape.maxX,
-      maxY: shape.maxY,
-      maxZ: shape.maxZ,
-      pivotX: shape.pivotX,
-      pivotY: shape.pivotY,
-      pivotZ: shape.pivotZ,
-      rotationX: shape.rotationX,
-      rotationY: shape.rotationY,
-      rotationZ: shape.rotationZ,
-    })),
-  }));
+  return cloneBackupProjects(backupState);
 };
 
 interface JSONImportProps {

@@ -31,11 +31,11 @@ These are intended ownership boundaries; the route currently also coordinates bu
 
 ## 4. Data and storage
 
-`types/types.ts` defines collision shapes, projects, the stored state, and limits. A project contains shapes; each shape includes bounds, visibility, marker color, pivot, and rotation. The current limits are 50 projects and 50 shapes per project; coordinate bounds are -16 to 32.
+`types/types.ts` defines collision shapes, projects, the stored state, and limits. A project contains shapes; each shape includes a `set` (`collision` or `selection`), bounds, visibility, marker color, pivot, and rotation. The current limits are 50 projects and 50 shapes per project; coordinate bounds are -16 to 32.
 
-The builder stores normalized project state in localStorage under `cm-modding-tools:collision-builder-state`, currently version `1.1.0`. The resize-handle visibility preference is stored separately under `cm-modding-tools:collision-builder-resize-handles` and is off by default. On startup, the hook uses a valid `project` query parameter when supplied, otherwise it selects the most recently modified project. Undo and redo snapshots are held in memory rather than persisted. The root route separately stores the theme under `theme`.
+The builder stores normalized project state in localStorage under `cm-modding-tools:collision-builder-state`, currently version `1.2.0`. The resize-handle visibility preference is stored separately under `cm-modding-tools:collision-builder-resize-handles` and is off by default. On startup, the hook uses a valid `project` query parameter when supplied, otherwise it selects the most recently modified project. Undo and redo snapshots are held in memory rather than persisted. The root route separately stores the theme under `theme`.
 
-`lib/persistence.ts` creates defaults, normalizes stored or backup data, and provides import checks and backup serialization. Reads fall back to a default state if storage or parsing fails; write failures are caught without a success guarantee. Browser storage can be cleared or unavailable, so exported backups are the portable copy. Changes to the schema or import/export format need to consider existing saved data and backups.
+`lib/persistence.ts` creates defaults, normalizes stored or backup data (mapping missing or unknown shape `set` values to `collision` without truncating projects over 50 shapes), clones backup projects with new shape IDs, and provides import checks and backup serialization. Reads fall back to a default state if storage or parsing fails; write failures are caught without a success guarantee. Browser storage can be cleared or unavailable, so exported backups are the portable copy. Changes to the schema or import/export format need to consider existing saved data and backups.
 
 ## 5. Boundaries and invariants
 
