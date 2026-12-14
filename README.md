@@ -12,7 +12,7 @@ CM Modding Tools is a lightweight collection of browser-based utilities for Mine
 
 ## Features
 
-- Collision Box Builder for visually constructing shapes and generating Java VoxelShape code
+- Collision Box Builder for visually constructing collision and selection shape sets and generating single or dual Java VoxelShape code
 - Browser-local projects with JSON backup import and export
 - A simple, fast single-page experience for use during modding workflows
 - Routing and layout built with React, TypeScript, Vite, and TanStack Router

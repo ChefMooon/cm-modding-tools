@@ -1,25 +1,25 @@
 ---
 name: collision-selection-shapes
 type: orc-plan
-status: STOPPED
+status: COMPLETED
 source_brainstorm: none
 planner: claude-sonnet-5-5
 implementer: antigravity gemini-4-hydrogen
-dispatch: ctx_caa76aebf644
+dispatch: ctx_e80296bba266
 created: 2026-12-10
-phases: 1/6
+phases: 6/6
 size: L
 files: 26
 plan_time: pending
 plan_usage: pending
 review: fixed
 reviewer: claude/sonnet
-review_rounds: 1
-findings: 2
-fixed: 2
-dropped: 0
-fix_cats: {conv: 1, ac: 1}
-fix_roots: {skill: 1, plan: 1}
+review_rounds: 7
+findings: 16
+fixed: 7
+dropped: 9
+fix_cats: {conv: 1, ac: 2, ui: 2, bug: 1, doc: 1}
+fix_roots: {skill: 1, plan: 2, impl: 4}
 ---
 # Plan: collision-selection-shapes
 
@@ -322,4 +322,36 @@ Owner pre-authorized review and fix; both sent to implementer (dispatch ctx_f239
 F1 fixed: lockfile regenerated; remaining diff is vitest tree, picomatch 4.0.7 and sourcemap-codec 1.6.0 bumps (vitest needs), orphan data-uri-to-buffer pruned, and the duplicate @emnapi/runtime and wasi-threads keys that HEAD carried are now single (emnapi entries are still present). F2: worker states both fixtures are unmodified app output from headless Edge (seeded localStorage reload re-save; Download JSON backup button), captured before source changes. Coordinator re-ran npm test 7/7, lint, build: pass; git diff --check clean.
 cost: stage=fixes harness=antigravity model=gemini-4-hydrogen/high usage=Gemini weekly 94%
 Run stopped by owner scope after P1 (P2 to P6 not started; owner decides after usage report). Committed locally on main, not pushed.
+### 5. Resumed, P2 to P6 one phase at a time (2026-12-14)
+- Owner go after Gemini reset. antigravity gemini-4-hydrogen high, dispatch ctx_e80296bba266 (kept open; phases sent one at a time). Pre-start usage: Gemini weekly 0%, five-hour 29%. Reviewer claude sonnet (read-only). Commits local on main by coordinator; no push; docs/plans/bounding-shape untouched.
+- P2 drift check vs code: no drift beyond the known dev-to-main override (types.ts, persistence.ts createShape/normalizeState/parseBackupPayload, JSONImport.parseBackupFile all as the plan describes).
+### 6. P2 report, review, commit (2026-12-14)
+- Implementer report P2: STATUS done, direct. Files: types.ts, persistence.ts, persistence.test.ts (12 tests), JSONImport.tsx, ARCHITECTURE.md §4. npm test, build, lint pass; Edge import check of backup and Blockbench JSON passed. Manual checks pending.
+- Review round 1 (claude sonnet subagent, medium): PASS, no findings; npm test 12/12, lint, build, diff --check pass; fixtures unmodified.
+- Committed locally on main (explicit paths).
+cost: stage=implement harness=antigravity model=gemini-4-hydrogen/high time=4m46s usage=Gemini weekly 0% -> 1%, five-hour 29% -> 33%
+### 7. P3 report, review, commit (2026-12-14)
+- P3 drift: plan names ImportProjectPayload (does not exist); worker added sourceType to the hook inline type and JSONImport ImportPayload. Report: STATUS done, direct; 18 tests, build, lint pass; Edge check (add, duplicate, paste, delete, undo, redo, 50 limit blocking, model merge, clear) passed.
+- Review round 1 (claude sonnet subagent): PASS. Two minors, both dropped (not fixed): no hook-level automated test (not required by plan; Edge check covered it); a misnamed test variable `thirtyCollision` in shapeSets.test.ts (cosmetic).
+- Committed locally on main.
+cost: stage=implement harness=antigravity model=gemini-4-hydrogen/high usage=Gemini weekly 1% -> 2%, five-hour 33% -> 37%
+### 8. P4 report and review (2026-12-14)
+- Report P4: STATUS done, direct; new ShapeSetSwitcher.tsx, ShapesListSidebar, CollisionViewport, route; 18 tests, build, lint pass; Edge checks at 3 sizes light/dark passed (3D box/handle drag by raycast not exercised). Deviation: axis bar max-w fix for a 320px overlap (accepted).
+cost: stage=implement harness=antigravity model=gemini-4-hydrogen/high usage=Gemini weekly 2% -> 3%, five-hour 37% -> 42%
+- Review round 1 (claude sonnet subagent): PARTIAL, no major, 8 minors. Fixed (sent back): heading wraps at 1440 (F1), badge width varies with (hidden) state (F3), S key repeat (F6), extra screenshots of selection-active, hidden and menu-open states (F8). Dropped: 320px label truncation (accepted per spec), no new unit tests (plan accepts), useCallback no-op, tooltip/hit-target (matches neighbours).
+### 9. P4 fixes, re-review, commit (2026-12-14)
+- Fix round 1 done (F1, F3, F6, F8 fixed; Edge rechecked; 18 tests, build, lint pass). Re-review (sonnet low): PASSED, no findings. Committed locally on main.
+- Open for owner: P4 screenshots in C:UsersjustiAppDataLocalTempcm-modding-tools-p4 ; WebGL line weight, 3D drag/resize and keyboard feel have no automated test.
+cost: stage=fixes harness=antigravity model=gemini-4-hydrogen/high usage=n/a
+### 10. P5 report, review, commit (2026-12-14)
+- Report P5: STATUS done, direct; lib/javaOutput.ts + tests (27 total), JavaCodeGenerator, route; build, lint pass; Edge clipboard checks of 3 states passed (collision-only 320px/dark not separately screenshotted). Screenshots: C:UsersjustiAppDataLocalTempcm-modding-tools-p5.
+- Review round 1 (sonnet medium): PASS, byte-identity vs HEAD and all 12 name cases verified by hand. Two minors dropped (row copy aria-label numbering counts the header row, pre-existing pattern; circular collision-only test, covered by pinned strings).
+- Committed locally on main.
+cost: stage=implement harness=antigravity model=gemini-4-hydrogen/high usage=Gemini weekly 3% -> 4%, five-hour 42% -> 45%
+### 11. P6 report, review, completion (2026-12-14)
+- Report P6: STATUS done, direct; Edge E2E a-f passed, docs (ARCHITECTURE §3/§4/§9, README) and both README screenshots regenerated; no defects found.
+- Review round 1 (sonnet medium): PASS, 2 minors: output name rules under-documented in ARCHITECTURE (fixed, doc-only follow-up, git diff --check clean), README screenshots show no selection shapes (dropped; would need a capture-script change, out of scope).
+- Final checks by coordinator: npm test 27/27, npm run lint, npm run build all pass; git diff --check clean.
+- Open for owner: WebGL and keyboard behavior (no automated tests); P4 and P6 UI screenshots in C:UsersjustiAppDataLocalTempcm-modding-tools-p4, -p5 and -p6; manual checks 1-3 of the plan. All commits local on main, nothing pushed.
+cost: stage=implement harness=antigravity model=gemini-4-hydrogen/high usage=Gemini weekly 4% (resumed run, P2-P6)
 <!-- run-log-end -->
