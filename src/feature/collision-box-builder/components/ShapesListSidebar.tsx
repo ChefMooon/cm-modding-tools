@@ -1,16 +1,29 @@
-import { Copy, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { ArrowRightLeft, Copy, Ellipsis, Eye, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
+import { AnchoredMenuContent, AnchoredMenuItem } from '../../../components/ui/anchored-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/ui/tooltip'
-import type { CollisionShape } from '../types/types'
+import { otherSet } from '../lib/shapeSets'
+import type { CollisionShape, ShapeSet } from '../types/types'
+import { ShapeSetSwitcher } from './ShapeSetSwitcher'
 
 interface ShapesListSidebarProps {
   shapes: CollisionShape[]
+  activeSet: ShapeSet
+  collisionCount: number
+  selectionCount: number
+  setVisibility: Record<ShapeSet, boolean>
+  isAtShapeLimit: boolean
   selectedShapeId: string
   onSelectShape: (shapeId: string) => void
+  onSelectSet: (set: ShapeSet) => void
+  onToggleSetVisibility: (set: ShapeSet) => void
   onAddShape: () => void
   onClearShapes: () => void
   onRemoveShape: (shapeId: string) => void
   onToggleVisibility: (shapeId: string) => void
   onCopyShapeDimensions: (shape: CollisionShape) => void | Promise<void>
+  onCopyShapeToOtherSet: (shapeId: string) => void
+  onMoveShapeToOtherSet: (shapeId: string) => void
 }
 
 function getMarkerColor(shape: CollisionShape) {
@@ -40,18 +53,48 @@ function getMarkerColor(shape: CollisionShape) {
 
 export function ShapesListSidebar({
   shapes,
+  activeSet,
+  collisionCount,
+  selectionCount,
+  setVisibility,
+  isAtShapeLimit,
   selectedShapeId,
   onSelectShape,
+  onSelectSet,
+  onToggleSetVisibility,
   onAddShape,
   onClearShapes,
   onRemoveShape,
   onToggleVisibility,
   onCopyShapeDimensions,
+  onCopyShapeToOtherSet,
+  onMoveShapeToOtherSet,
 }: ShapesListSidebarProps) {
+  const targetSet = otherSet(activeSet)
+  const heading = activeSet === 'collision' ? 'Collision shapes' : 'Selection shapes'
+  const copyLabel = isAtShapeLimit
+    ? `Copy to ${targetSet} set (50-shape limit)`
+    : `Copy to ${targetSet} set`
+  const moveLabel = `Move to ${targetSet} set`
+
+  const emptyMessage = collisionCount === 0 && selectionCount === 0
+    ? 'No shapes yet.'
+    : activeSet === 'selection'
+      ? 'No selection shapes. Selection reuses the collision shape.'
+      : 'No collision shapes. The block can be clicked but walked through.'
+
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-2.5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Shapes</h2>
+      <ShapeSetSwitcher
+        activeSet={activeSet}
+        collisionCount={collisionCount}
+        selectionCount={selectionCount}
+        setVisibility={setVisibility}
+        onSelectSet={onSelectSet}
+        onToggleSetVisibility={onToggleSetVisibility}
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
+        <h2 className="min-w-0 truncate whitespace-nowrap text-xs font-medium uppercase tracking-wider text-muted-foreground">{heading}</h2>
         <div className="relative z-0 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -71,6 +114,9 @@ export function ShapesListSidebar({
         </div>
       </div>
       <div className="max-h-[220px] space-y-1 overflow-y-auto sm:max-h-[180px]">
+        {shapes.length === 0 ? (
+          <p className="px-1 py-2 text-xs text-muted-foreground">{emptyMessage}</p>
+        ) : null}
         {shapes.map((shape) => (
           <div
             key={shape.id}
@@ -108,6 +154,41 @@ export function ShapesListSidebar({
                 </TooltipTrigger>
                 <TooltipContent side="top">{shape.visible ? 'Hide shape' : 'Show shape'}</TooltipContent>
               </Tooltip>
+              <DropdownMenu.Root>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenu.Trigger asChild>
+                      <button
+                        type="button"
+                        className="cursor-pointer p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label={`More actions for ${shape.name || 'unnamed'}`}
+                      >
+                        <Ellipsis size={13} aria-hidden="true" />
+                      </button>
+                    </DropdownMenu.Trigger>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">More actions</TooltipContent>
+                </Tooltip>
+                <AnchoredMenuContent align="end">
+                  <AnchoredMenuItem
+                    disabled={isAtShapeLimit}
+                    onSelect={() => onCopyShapeToOtherSet(shape.id)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Copy size={14} aria-hidden="true" />
+                      <span>{copyLabel}</span>
+                    </span>
+                  </AnchoredMenuItem>
+                  <AnchoredMenuItem
+                    onSelect={() => onMoveShapeToOtherSet(shape.id)}
+                  >
+                    <span className="flex items-center gap-2">
+                      <ArrowRightLeft size={14} aria-hidden="true" />
+                      <span>{moveLabel}</span>
+                    </span>
+                  </AnchoredMenuItem>
+                </AnchoredMenuContent>
+              </DropdownMenu.Root>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button

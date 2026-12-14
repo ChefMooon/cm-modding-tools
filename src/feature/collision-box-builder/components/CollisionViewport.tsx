@@ -1,11 +1,11 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Line } from '@react-three/drei';
+import { OrbitControls, Line, Edges } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Plane, Raycaster, Vector2, Vector3, Euler } from 'three';
+import { Mesh, Plane, Raycaster, Vector2, Vector3, Euler } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { ViewportToolbar, type PreviewDirection } from './ViewportToolbar';
 import { ViewportGizmoOverlay, ViewportGizmoScene, type ViewPreset } from './ViewportGizmo';
-import type { CollisionBox } from '../types/types';
+import type { CollisionBox, ShapeSet } from '../types/types';
 import { getEffectiveStepValue } from '../lib/stepUtils';
 import { snappedMovePatch, worldDeltaToShapeDelta, type DragAxisLock } from '../lib/viewportInteraction';
 import { clampResizeFace, closestAxisParameter, type ResizeFace } from '../lib/viewportInteraction';
@@ -15,6 +15,8 @@ import type { Quaternion } from 'three';
 
 interface ViewportProps {
   boxes: CollisionBox[];
+  activeSet: ShapeSet;
+  setVisibility: Record<ShapeSet, boolean>;
   selectedBoxId: string | null;
   moveAxis: DragAxisLock;
   moveStep: number;
@@ -236,8 +238,12 @@ const presetViewMap: Record<ViewPreset, { position: [number, number, number]; ta
   left: { position: [-4.2, 0, 0], target: [0, 0, 0], previewDirection: 'WEST' },
 };
 
+const noRaycast = () => undefined;
+
 export function CollisionViewport({
   boxes,
+  activeSet,
+  setVisibility,
   selectedBoxId,
   moveAxis,
   moveStep,
@@ -474,8 +480,9 @@ export function CollisionViewport({
 
         {/* Hitboxes */}
         {boxes.map((box) => {
-          if (!box.visible) return null;
-          const isSelected = box.id === selectedBoxId;
+          if (!box.visible || !setVisibility[box.set]) return null;
+          const isActiveSet = box.set === activeSet;
+          const isSelected = isActiveSet && box.id === selectedBoxId;
 
           const { minX, maxX, minZ, maxZ } = getPreviewBounds(box);
           const width = (maxX - minX) / 16;
@@ -496,7 +503,7 @@ export function CollisionViewport({
 
           return (
             <group key={box.id}>
-              {showPivotPoint ? (
+              {showPivotPoint && isActiveSet ? (
                 <group>
                   <mesh position={[pivotX, pivotY, pivotZ]}>
                     <sphereGeometry args={[0.025, 12, 12]} />
@@ -507,30 +514,45 @@ export function CollisionViewport({
               ) : null}
               <group
                 position={[pivotX, pivotY, pivotZ]}
-                onPointerDown={(e) => {
+                onPointerDown={isActiveSet ? (e) => {
                   const center = new Vector3(posX, posY, posZ);
                   const pivot = new Vector3(pivotX, pivotY, pivotZ);
                   center.sub(pivot).applyEuler(new Euler(rotationX, rotationY, rotationZ, 'XYZ')).add(pivot);
                   handlePointerDown(e as unknown as React.PointerEvent<HTMLElement>, box, center);
-                }}
+                } : undefined}
               >
                 <group rotation={[rotationX, rotationY, rotationZ]}>
                   <group position={[(posX - pivotX), (posY - pivotY), (posZ - pivotZ)]}>
-                    <mesh>
-                      <boxGeometry args={[width, height, depth]} />
-                      <meshStandardMaterial 
-                        color={isSelected ? '#f59e0b' : markerColor} 
-                        transparent 
-                        opacity={isSelected ? 0.4 : 0.25} 
-                        roughness={0.5}
-                      />
-                    </mesh>
-                    <mesh>
-                      <boxGeometry args={[width, height, depth]} />
-                      <meshBasicMaterial color={isSelected ? '#fbbf24' : markerColor} wireframe />
-                    </mesh>
+                    {box.set === 'collision' ? (
+                      <mesh raycast={isActiveSet ? Mesh.prototype.raycast : noRaycast}>
+                        <boxGeometry args={[width, height, depth]} />
+                        <meshStandardMaterial
+                          color={isSelected ? '#f59e0b' : markerColor}
+                          transparent
+                          opacity={isActiveSet ? (isSelected ? 0.5 : 0.35) : 0.15}
+                          roughness={0.5}
+                        />
+                        <Edges
+                          color={isSelected ? '#fbbf24' : markerColor}
+                          lineWidth={isSelected ? 2 : 1.5}
+                          transparent
+                          opacity={isActiveSet ? 1 : 0.5}
+                        />
+                      </mesh>
+                    ) : (
+                      <mesh raycast={isActiveSet ? Mesh.prototype.raycast : noRaycast}>
+                        <boxGeometry args={[width, height, depth]} />
+                        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+                        <Edges
+                          color={isSelected ? '#fbbf24' : markerColor}
+                          lineWidth={isSelected ? 3 : 1.5}
+                          transparent
+                          opacity={isActiveSet ? 1 : 0.5}
+                        />
+                      </mesh>
+                    )}
                   </group>
-                  {isSelected && showResizeHandles ? <ShapeResizeHandles box={box} center={[(posX - pivotX), (posY - pivotY), (posZ - pivotZ)]} dimensions={[width, height, depth]}
+                  {isSelected && isActiveSet && showResizeHandles ? <ShapeResizeHandles box={box} center={[(posX - pivotX), (posY - pivotY), (posZ - pivotZ)]} dimensions={[width, height, depth]}
                     onHover={() => undefined}
                     onStart={(event, shape, face, origin, direction) => {
                       event.stopPropagation(); onSelectBox(shape.id);
@@ -572,6 +594,9 @@ export function CollisionViewport({
             <span className="text-amber-500">Facing: {previewDirectionLabel} ({previewDirectionMatrix})</span>
           </div>
         ) : null}
+        <div className="w-[27ch] max-w-full truncate rounded border border-border bg-background/90 px-2 py-1 text-left text-[11px] font-medium text-foreground select-none">
+          Editing: {activeSet === 'collision' ? 'Collision' : 'Selection'}{!setVisibility[activeSet] ? ' (hidden)' : ''}
+        </div>
       </div>
 
       <ViewportGizmoOverlay onViewChange={handleViewChange} onContextMenuRequest={(x, y) => setContextMenuPosition({ x, y })} />
@@ -598,7 +623,7 @@ export function CollisionViewport({
         </div>
       ) : null}
 
-      <div className="pointer-events-auto absolute right-2.5 top-2.5 z-10 flex flex-wrap items-center justify-end gap-1 rounded border border-border bg-background/95 px-1.5 py-1 shadow-sm">
+      <div className="pointer-events-auto absolute right-2.5 top-2.5 z-10 flex max-w-[calc(100%-4.75rem)] flex-wrap items-center justify-end gap-1 rounded border border-border bg-background/95 px-1.5 py-1 shadow-sm">
         {(['Free', 'X', 'Y', 'Z'] as const).map((axis) => (
           <button
             key={axis}

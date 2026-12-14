@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { Quaternion } from 'three'
 import { FileJson2, Redo2, Undo2 } from 'lucide-react'
 import { ConfirmationDialog } from '../components/ui/confirmation-dialog'
@@ -18,10 +18,10 @@ import { useLocalStorage } from '../hooks/useLocalStorage'
 import type { PreviewDirection } from '../feature/collision-box-builder/components/ViewportToolbar'
 import { collectFilesFromItems } from '../feature/collision-box-builder/lib/importFileUtils'
 import { getEffectiveStepValue } from '../feature/collision-box-builder/lib/stepUtils'
-import { shapesInSet } from '../feature/collision-box-builder/lib/shapeSets'
+import { canAddShapes, otherSet, shapesInSet } from '../feature/collision-box-builder/lib/shapeSets'
 import type { DragAxisLock } from '../feature/collision-box-builder/lib/viewportInteraction'
 import { getArrowAxisDelta, mapPreviewAxisDelta, type ArrowMoveKey } from '../feature/collision-box-builder/lib/arrowDirection'
-import { COORDINATE_MAX, COORDINATE_MIN, MAX_PROJECTS, MAX_SHAPES_PER_PROJECT } from '../feature/collision-box-builder/types/types'
+import { COORDINATE_MAX, COORDINATE_MIN, MAX_PROJECTS, MAX_SHAPES_PER_PROJECT, type ShapeSet } from '../feature/collision-box-builder/types/types'
 
 type ConfirmationVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
 
@@ -54,10 +54,12 @@ function RouteComponent() {
   const dragCounterRef = useRef(0)
   const cameraQuaternionRef = useRef(new Quaternion())
   const [movementAnnouncement, setMovementAnnouncement] = useState('')
+  const [setVisibility, setSetVisibility] = useState<Record<ShapeSet, boolean>>({ collision: true, selection: true })
 
   const {
     activeProject,
     activeSet,
+    setActiveSet,
     shapes,
     effectiveActiveProjectId,
     selectedShape,
@@ -74,6 +76,8 @@ function RouteComponent() {
     addNewShape,
     duplicateSelectedShape,
     removeShape,
+    copyShapeToOtherSet,
+    moveShapeToOtherSet,
     toggleVisibility,
     resetSelectedShape,
     updateShapeAttribute,
@@ -97,6 +101,34 @@ function RouteComponent() {
     copyToClipboard,
     pasteCopiedShape,
   } = useCollisionBuilderState()
+
+  const allProjectShapes = activeProject?.shapes ?? []
+  const collisionCount = shapesInSet(allProjectShapes, 'collision').length
+  const selectionCount = shapesInSet(allProjectShapes, 'selection').length
+  const isAtShapeLimit = !canAddShapes(allProjectShapes, 1)
+
+  const handleSelectSet = useCallback((nextSet: ShapeSet) => {
+    setActiveSet(nextSet)
+    setMovementAnnouncement(`Editing ${nextSet} shapes`)
+  }, [setActiveSet])
+
+  const handleToggleSetVisibility = (targetSet: ShapeSet) => {
+    setSetVisibility((prev) => ({ ...prev, [targetSet]: !prev[targetSet] }))
+  }
+
+  const handleCopyShapeToOtherSet = (shapeId: string) => {
+    const result = copyShapeToOtherSet(shapeId)
+    if (result) {
+      setMovementAnnouncement(`Copied ${result.sourceShape.name || 'unnamed'} to ${result.targetSet}`)
+    }
+  }
+
+  const handleMoveShapeToOtherSet = (shapeId: string) => {
+    const result = moveShapeToOtherSet(shapeId)
+    if (result) {
+      setMovementAnnouncement(`Moved ${result.sourceShape.name || 'unnamed'} to ${result.targetSet}`)
+    }
+  }
 
   useEffect(() => {
     const resetDragState = () => {
@@ -225,8 +257,12 @@ function RouteComponent() {
         return
       }
 
-      const target = event.target as HTMLElement | null
-      const isTypingTarget = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target?.isContentEditable ?? false)
+      const target = event.target
+      if (target instanceof Element && target.closest('[role="menu"]')) {
+        return
+      }
+
+      const isTypingTarget = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target instanceof HTMLElement && target.isContentEditable)
       const isModifierPressed = event.ctrlKey || event.metaKey
 
       if (isModifierPressed && !event.altKey) {
@@ -301,6 +337,12 @@ function RouteComponent() {
         return
       }
 
+      if ((event.key === 's' || event.key === 'S') && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
+        handleSelectSet(otherSet(activeSet))
+        return
+      }
+
       if (isDraggingActive && event.key === 'Escape') {
         event.preventDefault()
         dragCounterRef.current = 0
@@ -347,7 +389,7 @@ function RouteComponent() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activePreviewDirection, activeProject, addNewShape, confirmationState, copiedShape, duplicateSelectedShape, globalStepSize, handleRedo, handleUndo, isDraggingActive, moveShapeByDelta, pasteCopiedShape, removeShape, resetSelectedShape, selectedShape, selectedShapeId, setCopiedShape, setSelectedShapeId, shapes, showImportModal, showProjectManagementModal, toggleVisibility])
+  }, [activePreviewDirection, activeProject, activeSet, addNewShape, confirmationState, copiedShape, duplicateSelectedShape, globalStepSize, handleRedo, handleSelectSet, handleUndo, isDraggingActive, moveShapeByDelta, pasteCopiedShape, removeShape, resetSelectedShape, selectedShape, selectedShapeId, setCopiedShape, setSelectedShapeId, shapes, showImportModal, showProjectManagementModal, toggleVisibility])
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -413,6 +455,7 @@ function RouteComponent() {
                   <div className="flex items-center justify-between gap-2"><span>New shape</span><span className="font-mono text-foreground">N</span></div>
                   <div className="flex items-center justify-between gap-2"><span>Duplicate shape</span><span className="font-mono text-foreground">D</span></div>
                   <div className="flex items-center justify-between gap-2"><span>Delete shape</span><span className="font-mono text-foreground">Delete / Backspace</span></div>
+                  <div className="flex items-center justify-between gap-2"><span>Switch shape set</span><span className="font-mono text-foreground">S</span></div>
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2"><span>Toggle visibility</span><span className="font-mono text-foreground">V</span></div>
@@ -486,7 +529,9 @@ function RouteComponent() {
               </div>
 
               <CollisionViewport
-                boxes={shapes}
+                boxes={allProjectShapes}
+                activeSet={activeSet}
+                setVisibility={setVisibility}
                 selectedBoxId={selectedShape?.id ?? ''}
                 moveAxis={moveAxis}
                 moveStep={globalStepSize}
@@ -523,13 +568,22 @@ function RouteComponent() {
 
             <ShapesListSidebar
               shapes={shapes}
+              activeSet={activeSet}
+              collisionCount={collisionCount}
+              selectionCount={selectionCount}
+              setVisibility={setVisibility}
+              isAtShapeLimit={isAtShapeLimit}
               selectedShapeId={selectedShapeId}
               onSelectShape={setSelectedShapeId}
+              onSelectSet={handleSelectSet}
+              onToggleSetVisibility={handleToggleSetVisibility}
               onAddShape={addNewShape}
               onClearShapes={requestClearActiveSetShapes}
               onRemoveShape={removeShape}
               onToggleVisibility={toggleVisibility}
               onCopyShapeDimensions={copyShapeDimensions}
+              onCopyShapeToOtherSet={handleCopyShapeToOtherSet}
+              onMoveShapeToOtherSet={handleMoveShapeToOtherSet}
             />
 
             <ShapePropertiesPanel
