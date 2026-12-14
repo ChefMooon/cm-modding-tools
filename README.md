@@ -42,6 +42,7 @@ npm run dev
 | `npm run dev` | Start the local dev server |
 | `npm run build` | Create a production build |
 | `npm run lint` | Run lint checks |
+| `npm test` | Run unit tests |
 | `npm run preview` | Preview the production build |
 | `npm run capture:readme-screenshots` | Regenerate README screenshots |
 
@@ -49,7 +50,7 @@ Full npm script list: [package.json](package.json).
 
 ## Contributing
 
-Follow [AGENTS.md](AGENTS.md) for project conventions, and consult the [architecture](docs/ARCHITECTURE.md) and [design guide](docs/DESIGN.md) when making changes. Run the build and lint checks above before submitting changes.
+Follow [AGENTS.md](AGENTS.md) for project conventions, and consult the [architecture](docs/ARCHITECTURE.md) and [design guide](docs/DESIGN.md) when making changes. Run the test, build, and lint checks above before submitting changes.
 
 ## Project structure
 

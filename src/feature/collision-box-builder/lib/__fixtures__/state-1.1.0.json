@@ -1,0 +1,78 @@
+{
+  "version": "1.1.0",
+  "activeProjectId": "fixture-project-shapes",
+  "projects": [
+    {
+      "id": "fixture-project-shapes",
+      "name": "Fixture Lantern",
+      "createdAt": 1765714940000,
+      "lastModified": 1765715000000,
+      "shapes": [
+        {
+          "id": "fixture-shape-1",
+          "name": "lantern_base",
+          "visible": true,
+          "markerColor": "Orange",
+          "markerColorSource": "selected",
+          "minX": 2.25,
+          "minY": 0,
+          "minZ": 2.75,
+          "maxX": 13.75,
+          "maxY": 7.5,
+          "maxZ": 13.25,
+          "pivotX": 8,
+          "pivotY": 3.5,
+          "pivotZ": 8,
+          "rotationX": 22.5,
+          "rotationY": -45,
+          "rotationZ": 0
+        },
+        {
+          "id": "fixture-shape-2",
+          "name": "lantern_cap_hidden",
+          "visible": false,
+          "markerColor": "Light Blue",
+          "markerColorSource": "random",
+          "minX": 1.5,
+          "minY": 7.5,
+          "minZ": 1.5,
+          "maxX": 14.5,
+          "maxY": 11.25,
+          "maxZ": 14.5,
+          "pivotX": 8,
+          "pivotY": 9,
+          "pivotZ": 8,
+          "rotationX": 0,
+          "rotationY": 45,
+          "rotationZ": -22.5
+        },
+        {
+          "id": "fixture-shape-3",
+          "name": "lantern_ring",
+          "visible": true,
+          "markerColor": "Green",
+          "markerColorSource": "selected",
+          "minX": 6,
+          "minY": 11.25,
+          "minZ": 6,
+          "maxX": 10,
+          "maxY": 14,
+          "maxZ": 10,
+          "pivotX": 0,
+          "pivotY": 0,
+          "pivotZ": 0,
+          "rotationX": 0,
+          "rotationY": 0,
+          "rotationZ": 0
+        }
+      ]
+    },
+    {
+      "id": "fixture-project-empty",
+      "name": "Empty Fixture Project",
+      "createdAt": 1765714880000,
+      "lastModified": 1765714970000,
+      "shapes": []
+    }
+  ]
+}

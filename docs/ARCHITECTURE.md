@@ -53,7 +53,7 @@ The application uses browser localStorage, file, clipboard, canvas, and WebGL AP
 
 ## 7. Build, run and deploy
 
-Install dependencies with `npm install`; use `npm run dev` for development. `npm run build` runs `tsc -b` followed by `vite build`, `npm run lint` runs ESLint, and `npm run preview` serves the production build locally. There is currently no test script.
+Install dependencies with `npm install`; use `npm run dev` for development. `npm run build` runs `tsc -b` followed by `vite build`, `npm run lint` runs ESLint, `npm test` runs the Vitest unit tests, and `npm run preview` serves the production build locally.
 
 Deploy the Vite build as a static SPA. [public/_redirects](../public/_redirects) supplies an `index.html` fallback for hosts that support that format; other hosts need an equivalent route fallback.
 
@@ -63,6 +63,6 @@ No architecture decision records are currently present. Record consequential dec
 
 ## 9. Known gaps
 
-- There is no automated test script in `package.json`; build and lint do not verify browser interactions, WebGL behavior, or data round trips.
+- Unit tests in `npm test` cover persistence and backup round-trip helpers, while build, lint, and unit tests do not verify browser interactions or WebGL behavior.
 - Storage writes can fail silently, and browser-local data is not synchronized by the current implementation.
 - `index.html` contains placeholder canonical and Open Graph URLs that need real deployment values.

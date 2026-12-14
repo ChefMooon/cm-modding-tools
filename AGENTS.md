@@ -7,6 +7,7 @@ Read [STRATEGY.md](STRATEGY.md) after the vision to understand current prioritie
   - `npm run dev` for local development
   - `npm run build` for a production build
   - `npm run lint` for static checks
+  - `npm test` for unit tests
   - `npm run capture:readme-screenshots` regenerates the light and dark pair used by the README picture block; run it after a visible UI change.
 - Prefer TypeScript and keep props, state, and component boundaries explicit.
 - Route work belongs under [src/routes](src/routes). New route files are picked up by TanStack Router automatically.
@@ -19,5 +20,5 @@ Read [STRATEGY.md](STRATEGY.md) after the vision to understand current prioritie
 
 ## Change guidance
 - Prefer small, focused changes that match existing patterns in the current route or component.
-- Before claiming completion for code changes, run `npm run build` and `npm run lint`; report any checks that could not run. There is currently no test script in [package.json](package.json).
+- Before claiming completion for code changes, run `npm test`, `npm run build`, and `npm run lint`; report any checks that could not run.
 - For UI changes, check the affected interactions and responsive layout in a browser when practical; report any meaningful gaps in verification.
