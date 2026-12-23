@@ -1,0 +1,143 @@
+{
+  "output": "docs/design-specimen.generated.html",
+  "storagePrefix": "cm-modding-tools-design-specimen",
+  "brand": {
+    "title": "CM Modding Tools",
+    "logo": "../public/favicon.svg",
+    "favicon": "../public/favicon.svg"
+  },
+  "specimenThemeMap": {
+    "--spec-canvas": "var(--background)",
+    "--spec-surface": "var(--card)",
+    "--spec-raised": "var(--muted)",
+    "--spec-text": "var(--foreground)",
+    "--spec-muted": "var(--muted-foreground)",
+    "--spec-border": "var(--border)",
+    "--spec-accent": "var(--primary)",
+    "--spec-heading": "var(--foreground)",
+    "--spec-hover": "var(--accent)",
+    "--spec-soft-accent": "var(--accent)",
+    "--spec-warning-bg": "var(--muted)",
+    "--spec-warning-text": "var(--foreground)",
+    "--spec-danger-bg": "var(--card)",
+    "--spec-danger-border": "var(--destructive)",
+    "--spec-danger": "var(--destructive)",
+    "--spec-focus": "var(--ring)"
+  },
+  "theme": {
+    "mode": "class",
+    "className": "dark"
+  },
+  "builtAppDir": "dist",
+  "sources": {
+    "rootDir": "src",
+    "codeDirs": [
+      "src"
+    ],
+    "cssFiles": [
+      "src/index.css"
+    ],
+    "excludePatterns": [
+      "(^|/)(__mocks__|__tests__|test|tests)(/|$)"
+    ],
+    "inlineSvgDirs": [
+      "src"
+    ],
+    "tailwindWeightClasses": true
+  },
+  "css": {
+    "tokenFile": "src/index.css",
+    "lightSelector": ":root",
+    "darkSelector": ".dark",
+    "ignoredUndefinedVarPrefixes": [
+      "--radix-",
+      "--tw-"
+    ],
+    "specimenLinks": []
+  },
+  "colours": {
+    "contrastPairs": [
+      {
+        "label": "foreground on background",
+        "kind": "normal",
+        "lightFg": "var(--foreground)",
+        "lightBg": "var(--background)",
+        "darkFg": "var(--foreground)",
+        "darkBg": "var(--background)"
+      },
+      {
+        "label": "card-foreground on card",
+        "kind": "normal",
+        "lightFg": "var(--card-foreground)",
+        "lightBg": "var(--card)",
+        "darkFg": "var(--card-foreground)",
+        "darkBg": "var(--card)"
+      },
+      {
+        "label": "primary-foreground on primary",
+        "kind": "normal",
+        "lightFg": "var(--primary-foreground)",
+        "lightBg": "var(--primary)",
+        "darkFg": "var(--primary-foreground)",
+        "darkBg": "var(--primary)"
+      },
+      {
+        "label": "muted-foreground on background",
+        "kind": "normal",
+        "lightFg": "var(--muted-foreground)",
+        "lightBg": "var(--background)",
+        "darkFg": "var(--muted-foreground)",
+        "darkBg": "var(--background)"
+      }
+    ]
+  },
+  "icons": {
+    "libraries": [
+      {
+        "id": "lucide",
+        "packageName": "lucide-react"
+      }
+    ],
+    "svgDirectories": [],
+    "inlineAutoExtractFiles": []
+  },
+  "measure": {
+    "scenarios": [
+      {
+        "id": "default",
+        "route": "/",
+        "targets": [
+          {
+            "id": "body",
+            "selector": "body"
+          },
+          {
+            "id": "h1",
+            "selector": "h1",
+            "optional": true
+          },
+          {
+            "id": "h2",
+            "selector": "h2",
+            "optional": true
+          },
+          {
+            "id": "button",
+            "selector": "button",
+            "optional": true
+          },
+          {
+            "id": "input",
+            "selector": "input",
+            "optional": true
+          },
+          {
+            "id": "a",
+            "selector": "a",
+            "optional": true
+          }
+        ]
+      }
+    ]
+  }
+}

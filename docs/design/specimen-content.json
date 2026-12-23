@@ -1,0 +1,108 @@
+{
+  "title": "CM Modding Tools",
+  "lead": "Colours, typography and icons as the source defines them.",
+  "checkedDate": "2026-12-23",
+  "checkedNote": "Run <code>design-audit verify</code> to check this page against the source.",
+  "nav": [
+    {
+      "href": "#typography",
+      "label": "Typography"
+    },
+    {
+      "href": "#colours",
+      "label": "Colours"
+    },
+    {
+      "href": "#icons",
+      "label": "Icons"
+    }
+  ],
+  "findings": [
+    {
+      "group": "Broken",
+      "items": [
+        {
+          "when": "counts.contrastFailuresLight > 0",
+          "href": "#sec-colours-contrast",
+          "title": "Light theme contrast failures: {{counts.contrastFailuresLight}}",
+          "detail": "These colour pairs are below WCAG AA."
+        },
+        {
+          "when": "counts.contrastFailuresDark > 0",
+          "href": "#sec-colours-contrast",
+          "title": "Dark theme contrast failures: {{counts.contrastFailuresDark}}",
+          "detail": "These colour pairs are below WCAG AA."
+        },
+        {
+          "when": "counts.undefinedVars > 0",
+          "href": "#sec-colours-hardcoded",
+          "title": "Undefined CSS variables: {{counts.undefinedVars}}",
+          "detail": "{{lists.undefinedVarNames}}"
+        }
+      ]
+    },
+    {
+      "group": "Inconsistent",
+      "items": [
+        {
+          "when": "counts.cssLiterals > 0 || counts.tsHexes > 0",
+          "href": "#sec-colours-hardcoded",
+          "title": "Hard-coded colours",
+          "detail": "{{counts.cssLiterals}} in CSS and {{counts.tsHexes}} in code files."
+        }
+      ]
+    }
+  ],
+  "decisions": {
+    "items": []
+  },
+  "typography": {
+    "heading": "Typography",
+    "sections": [
+      {
+        "sectionId": "sec-base",
+        "title": "Base elements",
+        "rows": [
+          {
+            "role": "Body text",
+            "measureId": "body",
+            "sampleHtml": "<p>The quick brown fox jumps over the lazy dog. 0123456789</p>"
+          },
+          {
+            "role": "Heading 1",
+            "measureId": "h1",
+            "sampleFromMeasured": true,
+            "sampleHtml": "<h1>Page heading</h1>"
+          },
+          {
+            "role": "Heading 2",
+            "measureId": "h2",
+            "sampleFromMeasured": true,
+            "sampleHtml": "<h2>Section heading</h2>"
+          },
+          {
+            "role": "Button",
+            "measureId": "button",
+            "sampleHtml": "<button type=\"button\">Button</button>"
+          },
+          {
+            "role": "Text input",
+            "measureId": "input",
+            "sampleHtml": "<input type=\"text\" placeholder=\"Text input\" aria-label=\"Sample text input\">"
+          },
+          {
+            "role": "Link",
+            "measureId": "a",
+            "sampleHtml": "<a href=\"#typography\">A text link</a>"
+          }
+        ]
+      }
+    ]
+  },
+  "colours": {
+    "heading": "Colours"
+  },
+  "icons": {
+    "heading": "Icons"
+  }
+}
