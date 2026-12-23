@@ -88,6 +88,14 @@
         "lightBg": "var(--background)",
         "darkFg": "var(--muted-foreground)",
         "darkBg": "var(--background)"
+      },
+      {
+        "label": "muted-foreground on muted",
+        "kind": "normal",
+        "lightFg": "var(--muted-foreground)",
+        "lightBg": "var(--muted)",
+        "darkFg": "var(--muted-foreground)",
+        "darkBg": "var(--muted)"
       }
     ]
   },

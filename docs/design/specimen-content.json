@@ -66,6 +66,7 @@
           {
             "role": "Body text",
             "measureId": "body",
+            "sampleFromMeasured": true,
             "sampleHtml": "<p>The quick brown fox jumps over the lazy dog. 0123456789</p>"
           },
           {
@@ -83,16 +84,19 @@
           {
             "role": "Button",
             "measureId": "button",
+            "sampleFromMeasured": true,
             "sampleHtml": "<button type=\"button\">Button</button>"
           },
           {
             "role": "Text input",
             "measureId": "input",
+            "sampleFromMeasured": true,
             "sampleHtml": "<input type=\"text\" placeholder=\"Text input\" aria-label=\"Sample text input\">"
           },
           {
             "role": "Link",
             "measureId": "a",
+            "sampleFromMeasured": true,
             "sampleHtml": "<a href=\"#typography\">A text link</a>"
           }
         ]
